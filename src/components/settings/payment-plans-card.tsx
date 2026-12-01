@@ -220,7 +220,7 @@ function TierRow({
           <Label className="text-xs">Case limit</Label>
           <Input type="number" min={0} step="1" value={draft.caseLimit} onChange={(e) => setDraft((d) => ({ ...d, caseLimit: e.target.value }))} className="h-8 w-24" />
         </div>
-        <div className="flex flex-col gap-1">
+        {tenantCode !== "KR" && (<div className="flex flex-col gap-1">
           <Label className="text-xs" title="Client requests a lawyer can take on per calendar month, from the client app (UK). 0 = unlimited.">
             Client requests / month
           </Label>
@@ -233,7 +233,7 @@ function TierRow({
             placeholder="0 = unlimited"
             className="h-8 w-32"
           />
-        </div>
+        </div>)}
         <div className="ml-auto flex items-end">
           <Button size="sm" onClick={save} disabled={!valid || !dirty || busy}>
             {updateMutation.isPending && <Loader2 className="size-3.5 animate-spin" />}
@@ -327,7 +327,7 @@ function AddTierRow({ tenantCode, currency, unit, options }: { tenantCode: Tenan
           <Label className="text-xs">Case limit</Label>
           <Input type="number" min={0} step="1" value={draft.caseLimit} onChange={(e) => setDraft((d) => ({ ...d, caseLimit: e.target.value }))} className="h-8 w-24" />
         </div>
-        <div className="flex flex-col gap-1">
+        {tenantCode !== "KR" && (<div className="flex flex-col gap-1">
           <Label className="text-xs" title="Client requests a lawyer can take on per calendar month, from the client app (UK). 0 = unlimited.">
             Client requests / month
           </Label>
@@ -340,7 +340,7 @@ function AddTierRow({ tenantCode, currency, unit, options }: { tenantCode: Tenan
             placeholder="0 = unlimited"
             className="h-8 w-32"
           />
-        </div>
+        </div>)}
         <div className="ml-auto flex items-end gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={createMutation.isPending}>
             Cancel
