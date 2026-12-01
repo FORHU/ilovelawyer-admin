@@ -9,6 +9,8 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { type RoutingMode, useUpdatePersonaRoutingOverrideMutation } from "@/lib/persona-routing/queries"
+import type { DashboardTenant } from "@/lib/dashboard-tenant"
+import { modelsForPersona } from "@/lib/persona-routing/model-policy"
 
 /** Personas chat-wonder-v2-api's model_router.py actually calls decide_turn_model for
  * (the_server.py's _legal_model_override/_intake_model_override call sites). Every other
@@ -48,20 +50,7 @@ export const PERSONA_TOOLS: Record<ToolPersona, string[]> = {
   intake_kr: ["search_law", "get_law_text", "search_decisions", "get_decision_text", "mark_case_ready", "create_case"],
 }
 
-/** Models model_registry.py knows about and the_server.py can actually call. run_function_chain
- * (the real completion path _model flows into) calls model_registry.get_client/shape_chat_args
- * for every model, including deepseek-chat/deepseek-reasoner -- that dispatch is real: a real
- * DeepSeek client, real base URL, real thinking-mode/reasoning_effort handling. */
-export const KNOWN_MODELS = ["gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-terra", "deepseek-chat", "deepseek-reasoner"] as const
-
-/** Korean client traffic is a hard product boundary; the API and ChatWonder enforce it too. */
-export function modelsForPersona(persona: string) {
-  return persona === "intake_kr" || persona === "auto"
-    ? KNOWN_MODELS.filter((model) => !model.startsWith("deepseek-"))
-    : KNOWN_MODELS
-}
-
-export function AddOverrideDialog({ existing, allowed }: { existing: string[]; allowed: string[] }) {
+export function AddOverrideDialog({ tenant, existing, allowed }: { tenant: DashboardTenant; existing: string[]; allowed: string[] }) {
   const [open, setOpen] = useState(false)
   const [persona, setPersona] = useState("")
   const [routingMode, setRoutingMode] = useState<RoutingMode>("MANUAL")
@@ -69,9 +58,9 @@ export function AddOverrideDialog({ existing, allowed }: { existing: string[]; a
   const update = useUpdatePersonaRoutingOverrideMutation()
 
   const availablePersonas = allowed.filter((p) => !existing.includes(p))
-  const availableModels = modelsForPersona(persona)
+  const availableModels = modelsForPersona(tenant, persona)
   const personaError = persona.trim() === "" ? null : existing.includes(persona.trim()) ? "Already has an override — edit it in the table instead." : null
-  const pinError = routingMode === "MANUAL" && pinnedModel.trim() === "" ? "Required for MANUAL." : null
+  const pinError = routingMode === "MANUAL" && !availableModels.includes(pinnedModel) ? "Required for MANUAL." : null
   const canSave = persona.trim() !== "" && !personaError && !pinError
 
   function reset() {
@@ -81,6 +70,7 @@ export function AddOverrideDialog({ existing, allowed }: { existing: string[]; a
   }
 
   function save() {
+    if (!canSave) return
     update.mutate(
       { persona: persona.trim(), fields: { routingMode, manualPinnedModel: routingMode === "MANUAL" ? pinnedModel.trim() : null } },
       {
@@ -122,7 +112,11 @@ export function AddOverrideDialog({ existing, allowed }: { existing: string[]; a
           <Select
             items={availablePersonas.map((p) => ({ value: p, label: p }))}
             value={persona}
-            onValueChange={(v) => setPersona(v ?? "")}
+            onValueChange={(v) => {
+              const next = v ?? ""
+              setPersona(next)
+              if (!modelsForPersona(tenant, next).includes(pinnedModel)) setPinnedModel("")
+            }}
           >
             <SelectTrigger id="persona-name" aria-invalid={!!personaError}>
               <SelectValue placeholder="Select a persona..." />
