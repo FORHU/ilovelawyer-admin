@@ -1,6 +1,9 @@
 "use client"
 
 import * as React from "react"
+import { usePathname } from "next/navigation"
+import { tenantFromPath } from "@/lib/dashboard-tenant"
+import { LawyerRatings } from "@/components/feedback/lawyer-ratings"
 import type { OnChangeFn, SortingState } from "@tanstack/react-table"
 
 import { makeColumns } from "@/components/feedback/columns"
@@ -14,6 +17,7 @@ const SEARCH_DEBOUNCE_MS = 400
 const SELECT_CLASS = "border-input bg-background h-8 rounded-md border px-2 text-sm"
 
 export default function FeedbackPage() {
+  const tenant = tenantFromPath(usePathname())
   const [page, setPage] = React.useState(1)
   const [sorting, setSorting] = React.useState<SortingState>([{ id: "createdAt", desc: true }])
   const [search, setSearch] = React.useState("")
@@ -58,6 +62,7 @@ export default function FeedbackPage() {
           or pane it was about.
         </p>
       </div>
+      {tenant === "UK" && <LawyerRatings />}
       <div className="flex flex-wrap gap-2">
         <select
           aria-label="Filter by where it was sent from"
