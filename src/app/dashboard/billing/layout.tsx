@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import { useModulePath } from "@/components/dashboard-link"
 
 import { RouteTabs } from "@/components/route-tabs"
 
@@ -13,7 +13,7 @@ const TABS = [
 /** Billing: what clients pay, as tabs: chat credit top-ups, and what they paid for lawyers' quotes.
  * A client's own billing page (/dashboard/billing/clients/:id) has its own heading and no tabs. */
 export default function BillingLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
+  const pathname = useModulePath()
   if (!TABS.some((tab) => tab.href === pathname)) return children
 
   return (

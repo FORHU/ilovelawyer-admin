@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
 import { AlertTriangle } from "lucide-react"
 
 import type { SupportContentProblem } from "@/lib/support/types"

@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import { useModulePath } from "@/components/dashboard-link"
 
 import { DraftProvider } from "@/components/support/draft-bar"
 import { RouteTabs } from "@/components/route-tabs"
@@ -14,7 +14,7 @@ const NO_DRAFT = [`${BASE}/tickets`, `${BASE}/report`]
  * has been published (Versions), the messages clients sent to the team (Tickets) and how the flows are
  * doing (Report). One draft is edited across the first three; see DraftProvider. */
 export default function SupportLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
+  const pathname = useModulePath()
   const editing = !NO_DRAFT.some((path) => pathname === path || pathname.startsWith(`${path}/`))
   return (
     <div className="flex flex-col gap-4">

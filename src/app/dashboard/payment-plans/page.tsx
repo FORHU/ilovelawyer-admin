@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation"
-
-// Each site has its own plans; UK is the default.
+// The dashboard layout resolves unscoped bookmarks after authentication.
 export default function PaymentPlansIndexPage() {
-  redirect("/dashboard/payment-plans/uk")
+  return null
 }

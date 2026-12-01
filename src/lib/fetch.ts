@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/lib/store/auth.store"
 import { AUTH_PATHS } from "@/lib/api-version"
+import { tenantApiPath } from "@/lib/dashboard-tenant"
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001").replace(/\/$/, "")
 
@@ -9,7 +10,7 @@ const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001").rep
 const COOKIE_PROXIED_PATHS = new Set<string>(AUTH_PATHS)
 
 function resolveUrl(path: string): string {
-  return COOKIE_PROXIED_PATHS.has(path) ? path : `${API_URL}${path}`
+  return COOKIE_PROXIED_PATHS.has(path) ? path : `${API_URL}${tenantApiPath(path, typeof window === "undefined" ? "" : window.location.pathname)}`
 }
 
 type FetchOptions = Omit<RequestInit, "credentials"> & { skipAuthRefresh?: boolean }

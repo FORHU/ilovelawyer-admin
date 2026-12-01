@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation"
-
-// Each site has its own queue, picked from the sidebar like Practice Area; UK is the default.
+// The dashboard layout resolves unscoped bookmarks after authentication.
 export default function LawyersIndexPage() {
-  redirect("/dashboard/lawyers/uk")
+  return null
 }

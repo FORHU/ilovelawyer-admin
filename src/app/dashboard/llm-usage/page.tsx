@@ -68,14 +68,14 @@ function StatCard({ title, value, note }: { title: string; value: string; note: 
  * Only overridden personas have a row here -- everything else is implicitly AUTO. */
 function PersonaRoutingSummary() {
   const overrides = usePersonaRoutingOverridesQuery()
-  if (!overrides.data || overrides.data.length === 0) return null
+  if (!overrides.data?.overrides.length) return null
   return (
     <Card>
       <CardHeader>
         <CardDescription>Current routing (persona overrides)</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
-        {overrides.data.map((o) => (
+        {overrides.data.overrides.map((o) => (
           <span key={o.persona} className="flex items-center gap-1.5 text-sm">
             <Badge variant={o.routingMode === "MANUAL" ? "default" : "secondary"}>{o.persona}</Badge>
             <span className="text-muted-foreground">{o.routingMode === "MANUAL" ? `pinned to ${o.manualPinnedModel}` : "auto"}</span>

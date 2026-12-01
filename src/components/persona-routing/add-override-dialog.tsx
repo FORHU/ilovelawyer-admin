@@ -14,12 +14,12 @@ import { type RoutingMode, useUpdatePersonaRoutingOverrideMutation } from "@/lib
  * (the_server.py's _legal_model_override/_intake_model_override call sites). Every other
  * persona (stylist, garment, maps, cosmetics, nav, tailor) runs on CHAT_MODEL and ignores
  * routing overrides entirely -- listing them here would let an admin "set" something inert. */
-const KNOWN_PERSONAS = ["legal", "legal_uk", "legal_kr", "intake", "intake_kr"] as const
+type ToolPersona = "legal" | "legal_uk" | "legal_kr" | "intake" | "intake_kr"
 
 /** Each persona's real tool whitelist, from process_persona's own *_whitelist lists in
  * the_server.py. Scopes the tool-override dropdown so an admin can't pin a model to a tool
  * that persona never actually calls -- the pin would just never fire. */
-export const PERSONA_TOOLS: Record<(typeof KNOWN_PERSONAS)[number], string[]> = {
+export const PERSONA_TOOLS: Record<ToolPersona, string[]> = {
   legal_uk: [
     "case_law_search", "judgment_get_header", "judgment_get_index", "judgment_get_paragraph",
     "case_law_grep_judgment", "legislation_search", "legislation_get_toc", "legislation_get_section",
@@ -61,14 +61,14 @@ export function modelsForPersona(persona: string) {
     : KNOWN_MODELS
 }
 
-export function AddOverrideDialog({ existing }: { existing: string[] }) {
+export function AddOverrideDialog({ existing, allowed }: { existing: string[]; allowed: string[] }) {
   const [open, setOpen] = useState(false)
   const [persona, setPersona] = useState("")
   const [routingMode, setRoutingMode] = useState<RoutingMode>("MANUAL")
   const [pinnedModel, setPinnedModel] = useState("")
   const update = useUpdatePersonaRoutingOverrideMutation()
 
-  const availablePersonas = KNOWN_PERSONAS.filter((p) => !existing.includes(p))
+  const availablePersonas = allowed.filter((p) => !existing.includes(p))
   const availableModels = modelsForPersona(persona)
   const personaError = persona.trim() === "" ? null : existing.includes(persona.trim()) ? "Already has an override — edit it in the table instead." : null
   const pinError = routingMode === "MANUAL" && pinnedModel.trim() === "" ? "Required for MANUAL." : null
@@ -103,7 +103,7 @@ export function AddOverrideDialog({ existing }: { existing: string[] }) {
         setOpen(next)
       }}
     >
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button disabled={availablePersonas.length === 0} />}>
         <Plus className="size-3.5" />
         Add persona override
       </DialogTrigger>

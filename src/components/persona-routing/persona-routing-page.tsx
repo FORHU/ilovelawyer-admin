@@ -89,7 +89,8 @@ function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
  * a change here is not instant on its side, but needs no chat-wonder deploy either.
  */
 export function PersonaRoutingPage() {
-  const { data, isLoading, isError, error } = usePersonaRoutingOverridesQuery()
+  const { data: routing, isLoading, isError, error } = usePersonaRoutingOverridesQuery()
+  const data = routing?.overrides
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,7 +103,7 @@ export function PersonaRoutingPage() {
       </div>
 
       <div className="flex flex-wrap items-end justify-end gap-3">
-        <AddOverrideDialog existing={data?.map((o) => o.persona) ?? []} />
+        <AddOverrideDialog existing={data?.map((o) => o.persona) ?? []} allowed={routing?.availablePersonas ?? []} />
       </div>
 
       {isLoading && <p className="text-muted-foreground text-sm">Loading…</p>}

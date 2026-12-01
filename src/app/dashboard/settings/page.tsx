@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
 
 import { TenantSettingsCard } from "@/components/settings/tenant-settings-card"
 import { useAdminSettingsQuery } from "@/lib/settings/queries"
@@ -15,7 +15,7 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-muted-foreground text-sm">
-          Signup settings for each tenant. Changes apply immediately. Prices and fees are under{" "}
+          Signup settings for the selected tenant. Changes apply immediately. Prices and fees are under{" "}
           <Link href="/dashboard/payment-plans" className="text-foreground underline underline-offset-4">
             Payment plans
           </Link>

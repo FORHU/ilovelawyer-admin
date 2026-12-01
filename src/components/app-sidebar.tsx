@@ -1,8 +1,8 @@
 "use client"
 
 import Image from "next/image"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import Link from "@/components/dashboard-link"
+import { useModulePath } from "@/components/dashboard-link"
 import { BookOpen, ChevronRight, Cpu, DoorOpen, LifeBuoy, Loader2, Repeat, LogOut, MessageSquareText, Receipt, ScrollText, Settings, Shuffle, ShieldCheck, Tags, Users } from "lucide-react"
 
 import {
@@ -34,18 +34,15 @@ import {
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
 import { useLogoutMutation } from "@/lib/auth/mutations"
-import { LAWYER_SITES } from "@/lib/lawyers/queries"
 import { useAuthStore } from "@/lib/store/auth.store"
 
-/** A sidebar item. `perSite`: a section split by site, with one sub-item per site under it (UK, PH,
- * KR), each its own page. */
-type NavItem = { title: string; url: string; icon: typeof Users; perSite?: boolean }
+type NavItem = { title: string; url: string; icon: typeof Users }
 
 // Support Chat sits between these two lists, right after Practice Area.
 const navItemsBefore: NavItem[] = [
   { title: "Users", url: "/dashboard/users", icon: Users },
-  { title: "Lawyer applications", url: "/dashboard/lawyers", icon: ShieldCheck, perSite: true },
-  { title: "Practice Area", url: "/dashboard/practice-areas", icon: BookOpen, perSite: true },
+  { title: "Lawyer applications", url: "/dashboard/lawyers", icon: ShieldCheck },
+  { title: "Practice Area", url: "/dashboard/practice-areas", icon: BookOpen },
 ]
 const navItemsAfter: NavItem[] = [
   { title: "Audit trail", url: "/dashboard/audit", icon: ScrollText },
@@ -53,41 +50,13 @@ const navItemsAfter: NavItem[] = [
   { title: "Billing", url: "/dashboard/billing", icon: Receipt },
   // Each site's plans are priced in its own currency (won on KR), so plans and subscriptions are
   // per site too.
-  { title: "Payment plans", url: "/dashboard/payment-plans", icon: Tags, perSite: true },
-  { title: "Lawyer subscriptions", url: "/dashboard/lawyer-subscriptions", icon: Repeat, perSite: true },
+  { title: "Payment plans", url: "/dashboard/payment-plans", icon: Tags },
+  { title: "Lawyer subscriptions", url: "/dashboard/lawyer-subscriptions", icon: Repeat },
   { title: "Lawyer exits", url: "/dashboard/lawyer-exits", icon: DoorOpen },
   { title: "LLM Usage", url: "/dashboard/llm-usage", icon: Cpu },
   { title: "Model Routing", url: "/dashboard/persona-routing", icon: Shuffle },
   { title: "Settings", url: "/dashboard/settings", icon: Settings },
 ]
-
-/** A section split by site, like Lawyer applications (status tabs), Practice Area (practice areas
- * and case types), Payment plans and Lawyer subscriptions. Clicking it opens UK (the default) and shows every site under it; it stays open
- * while any of those pages is. */
-function SiteNav({ item, pathname }: { item: NavItem; pathname: string }) {
-  const open = pathname === item.url || pathname.startsWith(`${item.url}/`)
-  const sites = LAWYER_SITES.map((site) => ({ title: site, url: `${item.url}/${site.toLowerCase()}` }))
-  return (
-    <Collapsible open={open} render={<SidebarMenuItem />}>
-      <SidebarMenuButton render={<Link href={sites[0].url} />} isActive={open} aria-expanded={open}>
-        <item.icon />
-        <span>{item.title}</span>
-        <ChevronRight className={`ml-auto transition-transform duration-200 ${open ? "rotate-90" : ""}`} />
-      </SidebarMenuButton>
-      <CollapsibleContent>
-        <SidebarMenuSub>
-          {sites.map((site) => (
-            <SidebarMenuSubItem key={site.url}>
-              <SidebarMenuSubButton render={<Link href={site.url} />} isActive={pathname === site.url || pathname.startsWith(`${site.url}/`)}>
-                <span>{site.title}</span>
-              </SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-          ))}
-        </SidebarMenuSub>
-      </CollapsibleContent>
-    </Collapsible>
-  )
-}
 
 const SUPPORT_URL = "/dashboard/support"
 const supportPages = [
@@ -139,11 +108,11 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 }
 
 function navEntry(item: NavItem, pathname: string) {
-  return item.perSite ? <SiteNav key={item.url} item={item} pathname={pathname} /> : <NavLink key={item.url} item={item} pathname={pathname} />
+  return <NavLink key={item.url} item={item} pathname={pathname} />
 }
 
 export function AppSidebar() {
-  const pathname = usePathname()
+  const pathname = useModulePath()
   const user = useAuthStore((s) => s.user)
   const logoutMutation = useLogoutMutation()
 
