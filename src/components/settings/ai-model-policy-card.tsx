@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 const models = ["gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-terra", "deepseek-chat", "deepseek-reasoner"]
 const audiences = ["clients", "lawyers"] as const
+const ukTransferNotice = "Signed transfer terms are required before enabling DeepSeek for UK clients or lawyers."
 type Audience = (typeof audiences)[number]
 type Policy = { tenant: TenantCode } & Record<Audience, string[]>
 
@@ -26,7 +27,7 @@ export function AiModelPolicyCard({ tenant }: { tenant: TenantCode }) {
   function toggle(audience: Audience, model: string, enable: boolean) {
     if (!policy || update.isPending) return
     if (enable && model.startsWith("deepseek") && !window.confirm(
-      `Allow ${model} for ${tenant} ${audience}? Their case data may be sent to DeepSeek in China. Confirm the transfer has been approved.`,
+      `Allow ${model} for ${tenant} ${audience}? Their case data may be sent to DeepSeek in China. ${tenant === "UK" ? ukTransferNotice : "Confirm the transfer has been approved."}`,
     )) return
     update.mutate({
       clients: policy.clients, lawyers: policy.lawyers,
@@ -36,6 +37,7 @@ export function AiModelPolicyCard({ tenant }: { tenant: TenantCode }) {
   return <Card>
     <CardHeader><CardTitle>Approved AI models</CardTitle></CardHeader>
     <CardContent>
+      {tenant === "UK" && <p id="uk-deepseek-transfer-terms" className="mb-3 text-sm">{ukTransferNotice}</p>}
       {query.isPending && <p>Loading AI model settings…</p>}
       {(query.error || update.error) && <p role="alert">{(query.error || update.error)?.message}</p>}
       {policy && <table className="w-full text-sm">
@@ -44,6 +46,7 @@ export function AiModelPolicyCard({ tenant }: { tenant: TenantCode }) {
           <th scope="row" className="py-2 text-left font-normal">{model}</th>
           {audiences.map((audience) => <td key={audience} className="text-center">
             <input type="checkbox" aria-label={`${model} for ${audience}`}
+              aria-describedby={tenant === "UK" && model.startsWith("deepseek") ? "uk-deepseek-transfer-terms" : undefined}
               checked={policy[audience].includes(model)}
               disabled={update.isPending || model === "gpt-5.6-luna" || (tenant === "KR" && model.startsWith("deepseek"))}
               onChange={(event) => toggle(audience, model, event.target.checked)} />
