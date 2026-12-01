@@ -5,11 +5,12 @@ import { usePathname, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { TenantSelect, TenantSelection } from "@/components/tenant-select"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { apiFetch, refreshAccessToken } from "@/lib/fetch"
 import { useAuthStore, type AdminAuthUser } from "@/lib/store/auth.store"
-import { TENANTS, legacyTenant, switchTenantHref, tenantCode, tenantFromPath, tenantHref } from "@/lib/dashboard-tenant"
+import { legacyTenant, switchTenantHref, tenantCode, tenantFromPath, tenantHref, type DashboardTenant } from "@/lib/dashboard-tenant"
 
 // Mirrors ilovelawyer-app's (protected)/layout.tsx guard pattern: no in-memory
 // access token on a fresh tab/reload → silent-refresh via the httpOnly cookie,
@@ -87,37 +88,28 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
 
   if (hydrating || !accessToken || user?.role !== "ADMIN") return null
 
+  function changeTenant(next: DashboardTenant) {
+    setSwitching(true)
+    // A fresh document isolates pending callbacks, draft stores and cached records.
+    window.location.assign(switchTenantHref(pathname, next))
+  }
+
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="min-w-0">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <span className="text-sm font-medium">Dashboard</span>
-          <label className="ml-auto flex items-center gap-2 text-sm">
-            Tenant
-            <select
-              className="rounded-md border bg-background px-3 py-1.5"
-              value={tenant ?? ""}
-              onChange={(event) => {
-                const next = tenantCode(event.target.value)
-                if (!next || next === tenant) return
-                setSwitching(true)
-                // Start a fresh document so pending callbacks, draft stores and cached data
-                // from the old workspace cannot populate the newly selected tenant.
-                window.location.assign(switchTenantHref(pathname, next))
-              }}
-            >
-              {!tenant && <option value="" disabled>Choose a tenant</option>}
-              {TENANTS.map((code) => <option key={code} value={code}>{code}</option>)}
-            </select>
-          </label>
-        </header>
-        <div key={tenant} className="flex flex-1 flex-col gap-4 p-4">
-          {tenant && !switching ? children : <p>{switching ? "Loading tenant…" : "Choose a tenant to view this module."}</p>}
-        </div>
-      </SidebarInset>
+      <TenantSelection.Provider value={{ tenant, changeTenant }}>
+        <SidebarInset className="min-w-0">
+          <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 h-4" />
+            <span className="text-sm font-medium">Dashboard</span>
+            <TenantSelect className="ml-auto" />
+          </header>
+          <div key={tenant} className="flex flex-1 flex-col gap-4 p-4">
+            {tenant && !switching ? children : <p>{switching ? "Loading tenant…" : "Choose a tenant to view this module."}</p>}
+          </div>
+        </SidebarInset>
+      </TenantSelection.Provider>
     </SidebarProvider>
   )
 }
