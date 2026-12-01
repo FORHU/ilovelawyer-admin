@@ -1,5 +1,9 @@
 import type { TierModelOption } from "./queries"
 
+export function supportsLawyerTierModel(tenant: string, code: string) {
+  return !(tenant === "PH" && code.trim().toLowerCase() === "student")
+}
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 6 })
 
 /** Estimated USD for the comparison shown in Payment Plans: 10k uncached input and 1k output tokens. */

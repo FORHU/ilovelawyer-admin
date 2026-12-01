@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { currencyDecimals, formatMoney, inputToMinor, minorToInput } from "@/components/billing/format"
 import { TierModelField } from "@/components/settings/tier-model-field"
 import { blocksModel } from "@/lib/persona-routing/model-policy"
+import { supportsLawyerTierModel } from "@/lib/settings/tier-models"
 import {
   type PaymentPlan,
   type PaymentPlanFields,
@@ -137,6 +138,7 @@ function TierRow({
   // naturally; a save-in-flight is never clobbered.
   const [draft, setDraft] = useState<Draft>(() => draftFrom(plan, unit))
   const updateMutation = useUpdatePaymentPlanMutation()
+  const modelsAllowed = supportsLawyerTierModel(tenantCode, plan.code)
 
   const parsed = parseDraft(draft, unit)
   const patch: Partial<PaymentPlanFields> = {}
@@ -208,7 +210,12 @@ function TierRow({
       <div className="flex flex-wrap gap-4">
         <FeeField currency={plan.currency} value={draft.fee} onChange={(fee) => setDraft((d) => ({ ...d, fee }))} />
         <FeeField label="AI allowance / month" currency={unit.currency} value={draft.aiAllowance} onChange={(aiAllowance) => setDraft((d) => ({ ...d, aiAllowance }))} />
-        {options && <TierModelField tenant={tenantCode} tier={draft.name} options={options} saved={plan.defaultAiModel ?? null} value={draft.defaultAiModel} onChange={(defaultAiModel) => setDraft((d) => ({ ...d, defaultAiModel }))} />}
+        {options && modelsAllowed && <TierModelField tenant={tenantCode} tier={draft.name} options={options} saved={plan.defaultAiModel ?? null} value={draft.defaultAiModel} onChange={(defaultAiModel) => setDraft((d) => ({ ...d, defaultAiModel }))} />}
+        {options && !modelsAllowed && plan.defaultAiModel && draft.defaultAiModel && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setDraft((d) => ({ ...d, defaultAiModel: null }))}>
+            Clear unused Student model
+          </Button>
+        )}
         <div className="flex flex-col gap-1">
           <Label className="text-xs">Case limit</Label>
           <Input type="number" min={0} step="1" value={draft.caseLimit} onChange={(e) => setDraft((d) => ({ ...d, caseLimit: e.target.value }))} className="h-8 w-24" />
@@ -249,7 +256,10 @@ function AddTierRow({ tenantCode, currency, unit, options }: { tenantCode: Tenan
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const createMutation = useCreatePaymentPlanMutation()
   const parsed = parseDraft(draft, unit)
-  const valid = parsed.valid && (!draft.defaultAiModel || options?.some((item) => item.model === draft.defaultAiModel) === true)
+  const code = draft.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")
+  const modelsAllowed = supportsLawyerTierModel(tenantCode, code)
+  const selectedModel = modelsAllowed ? draft.defaultAiModel : null
+  const valid = parsed.valid && (!selectedModel || options?.some((item) => item.model === selectedModel) === true)
 
   if (!open) {
     return (
@@ -262,13 +272,12 @@ function AddTierRow({ tenantCode, currency, unit, options }: { tenantCode: Tenan
 
   function create() {
     if (!valid) return
-    const code = draft.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")
     createMutation.mutate(
       {
         code: tenantCode,
         plan: {
           code,
-          ...(draft.defaultAiModel && { defaultAiModel: draft.defaultAiModel }),
+          ...(selectedModel && { defaultAiModel: selectedModel }),
           name: draft.name.trim(),
           description: draft.description.trim(),
           adminNotes: draft.adminNotes.trim(),
@@ -313,7 +322,7 @@ function AddTierRow({ tenantCode, currency, unit, options }: { tenantCode: Tenan
       <div className="flex flex-wrap gap-4">
         <FeeField currency={currency} value={draft.fee} onChange={(fee) => setDraft((d) => ({ ...d, fee }))} />
         <FeeField label="AI allowance / month" currency={unit.currency} value={draft.aiAllowance} onChange={(aiAllowance) => setDraft((d) => ({ ...d, aiAllowance }))} />
-        {options && <TierModelField tenant={tenantCode} tier={draft.name} options={options} saved={null} value={draft.defaultAiModel} onChange={(defaultAiModel) => setDraft((d) => ({ ...d, defaultAiModel }))} />}
+        {options && modelsAllowed && <TierModelField tenant={tenantCode} tier={draft.name} options={options} saved={null} value={draft.defaultAiModel} onChange={(defaultAiModel) => setDraft((d) => ({ ...d, defaultAiModel }))} />}
         <div className="flex flex-col gap-1">
           <Label className="text-xs">Case limit</Label>
           <Input type="number" min={0} step="1" value={draft.caseLimit} onChange={(e) => setDraft((d) => ({ ...d, caseLimit: e.target.value }))} className="h-8 w-24" />
