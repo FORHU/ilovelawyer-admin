@@ -153,7 +153,7 @@ function LawyerPricingSection({ site }: { site: LawyerSite }) {
 /** Sites where the client pays the hired lawyer directly (ilovelawyer-api#695, #694): nothing is paid
  * through ilovelawyer, so there's no platform fee, payout hold or introduction fee to set. The
  * engaged-case AI packs stay hidden too: the API prices them in pounds on every site. */
-const PAYS_LAWYER_DIRECTLY: readonly LawyerSite[] = ["KR"]
+const PAYS_LAWYER_DIRECTLY: readonly LawyerSite[] = ["UK", "PH", "KR"]
 
 /** Every price and fee on one site, in the order a lawyer then a client meets them. */
 export function SitePricingSections({ site }: { site: LawyerSite }) {
@@ -169,8 +169,8 @@ export function SitePricingSections({ site }: { site: LawyerSite }) {
         </>
       ) : (
         <Section
-          title="Quote payments and lawyer fees"
-          description="Clients on this site pay lawyers directly. ilovelawyer takes no platform fee and pays nothing out, so there are no quote-payment, payout or introduction-fee settings."
+          title="Lawyer fees"
+          description="Clients pay their lawyer directly. ilovelawyer takes no part of the lawyer's fee."
         >
           {null}
         </Section>
