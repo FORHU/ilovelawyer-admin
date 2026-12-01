@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
-import { AddOverrideDialog, KNOWN_MODELS } from "@/components/persona-routing/add-override-dialog"
+import { AddOverrideDialog, modelsForPersona } from "@/components/persona-routing/add-override-dialog"
 import { ToolOverridesDialog } from "@/components/persona-routing/tool-overrides-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -25,6 +25,7 @@ function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
 
   const isManual = override.routingMode === "MANUAL"
   const hasPin = pinnedDraft.trim() !== ""
+  const availableModels = modelsForPersona(override.persona)
 
   function setMode(manual: boolean) {
     if (manual && !hasPin) {
@@ -59,12 +60,12 @@ function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
         </div>
       </TableCell>
       <TableCell>
-        <Select items={KNOWN_MODELS.map((m) => ({ value: m, label: m }))} value={pinnedDraft} onValueChange={(v) => savePin(v ?? "")}>
+        <Select items={availableModels.map((m) => ({ value: m, label: m }))} value={pinnedDraft} onValueChange={(v) => savePin(v ?? "")}>
           <SelectTrigger className="h-8 w-48" disabled={update.isPending}>
             <SelectValue placeholder={isManual ? "required" : "unused while AUTO"} />
           </SelectTrigger>
           <SelectContent>
-            {KNOWN_MODELS.map((m) => (
+            {availableModels.map((m) => (
               <SelectItem key={m} value={m}>
                 {m}
               </SelectItem>

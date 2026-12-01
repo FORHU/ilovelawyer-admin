@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Loader2, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
-import { KNOWN_MODELS, PERSONA_TOOLS } from "@/components/persona-routing/add-override-dialog"
+import { modelsForPersona, PERSONA_TOOLS } from "@/components/persona-routing/add-override-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -22,6 +22,7 @@ export function ToolOverridesDialog({ override }: { override: PersonaRoutingOver
 
   const current = override.toolOverrides ?? {}
   const availableTools = (PERSONA_TOOLS[override.persona as keyof typeof PERSONA_TOOLS] ?? []).filter((t) => !(t in current))
+  const availableModels = modelsForPersona(override.persona)
   const canAdd = tool.trim() !== "" && model.trim() !== ""
 
   function save(next: Record<string, string>) {
@@ -106,12 +107,12 @@ export function ToolOverridesDialog({ override }: { override: PersonaRoutingOver
               <Label htmlFor="override-model" className="text-muted-foreground text-xs font-normal select-text">
                 Model
               </Label>
-              <Select items={KNOWN_MODELS.map((m) => ({ value: m, label: m }))} value={model} onValueChange={(v) => setModel(v ?? "")}>
+              <Select items={availableModels.map((m) => ({ value: m, label: m }))} value={model} onValueChange={(v) => setModel(v ?? "")}>
                 <SelectTrigger id="override-model" className="w-full">
                   <SelectValue placeholder="Select a model..." />
                 </SelectTrigger>
                 <SelectContent className="w-max min-w-(--anchor-width) max-w-sm">
-                  {KNOWN_MODELS.map((m) => (
+                  {availableModels.map((m) => (
                     <SelectItem key={m} value={m}>
                       {m}
                     </SelectItem>

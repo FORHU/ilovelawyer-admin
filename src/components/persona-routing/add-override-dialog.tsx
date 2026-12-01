@@ -54,6 +54,13 @@ export const PERSONA_TOOLS: Record<(typeof KNOWN_PERSONAS)[number], string[]> = 
  * DeepSeek client, real base URL, real thinking-mode/reasoning_effort handling. */
 export const KNOWN_MODELS = ["gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-terra", "deepseek-chat", "deepseek-reasoner"] as const
 
+/** Korean client traffic is a hard product boundary; the API and ChatWonder enforce it too. */
+export function modelsForPersona(persona: string) {
+  return persona === "intake_kr" || persona === "auto"
+    ? KNOWN_MODELS.filter((model) => !model.startsWith("deepseek-"))
+    : KNOWN_MODELS
+}
+
 export function AddOverrideDialog({ existing }: { existing: string[] }) {
   const [open, setOpen] = useState(false)
   const [persona, setPersona] = useState("")
@@ -62,6 +69,7 @@ export function AddOverrideDialog({ existing }: { existing: string[] }) {
   const update = useUpdatePersonaRoutingOverrideMutation()
 
   const availablePersonas = KNOWN_PERSONAS.filter((p) => !existing.includes(p))
+  const availableModels = modelsForPersona(persona)
   const personaError = persona.trim() === "" ? null : existing.includes(persona.trim()) ? "Already has an override — edit it in the table instead." : null
   const pinError = routingMode === "MANUAL" && pinnedModel.trim() === "" ? "Required for MANUAL." : null
   const canSave = persona.trim() !== "" && !personaError && !pinError
@@ -153,12 +161,12 @@ export function AddOverrideDialog({ existing }: { existing: string[] }) {
             <Label htmlFor="pinned-model" className="font-normal select-text">
               Pinned model
             </Label>
-            <Select items={KNOWN_MODELS.map((m) => ({ value: m, label: m }))} value={pinnedModel} onValueChange={(v) => setPinnedModel(v ?? "")}>
+            <Select items={availableModels.map((m) => ({ value: m, label: m }))} value={pinnedModel} onValueChange={(v) => setPinnedModel(v ?? "")}>
               <SelectTrigger id="pinned-model" aria-invalid={!!pinError}>
                 <SelectValue placeholder="Select a model..." />
               </SelectTrigger>
               <SelectContent>
-                {KNOWN_MODELS.map((m) => (
+                {availableModels.map((m) => (
                   <SelectItem key={m} value={m}>
                     {m}
                   </SelectItem>
