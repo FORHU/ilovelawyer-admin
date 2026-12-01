@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, Info, Loader2, RotateCcw, Send } from "lucide-
 import { toast } from "sonner"
 
 import { clientBillingHref } from "@/components/billing/columns"
+import { PrivacyComplaintSummary } from "@/components/support/privacy-complaint-summary"
 import { OverdueBadge, StatusBadge, useFlowTitle, whenOf } from "@/components/support/ticket-status"
 import {
   AlertDialog,
@@ -82,12 +83,16 @@ function ContextPanel({ ticket }: { ticket: SupportTicketDetail }) {
               <Badge variant="outline" className="mt-1">
                 Signed out
               </Badge>
-            ) : ticket.userId ? (
+            ) : ticket.userId && ticket.privacyComplaint?.requesterRole !== "LAWYER" ? (
               <Link href={clientBillingHref(ticket.userId)} className="mt-1 block text-xs underline underline-offset-2">
                 Open the client&apos;s billing
               </Link>
             ) : null}
           </Row>
+          {ticket.privacyComplaint && <>
+            <Row label="Submitted as">{ticket.privacyComplaint.requesterRole === "LAWYER" ? "Lawyer" : "Client"}</Row>
+            <Row label="Ticket type"><PrivacyComplaintSummary complaint={ticket.privacyComplaint} /></Row>
+          </>}
           <Row label="Topics tried first">
             {context.flowPath.length === 0 ? (
               <span className="text-muted-foreground">None: they went straight to the team</span>
@@ -111,10 +116,10 @@ function ContextPanel({ ticket }: { ticket: SupportTicketDetail }) {
               {context.clientRequestStatus && <span className="text-muted-foreground block text-xs">Status: {context.clientRequestStatus.toLowerCase()}</span>}
             </Row>
           )}
-          <Row label="Opened">{whenOf(ticket.createdAt)}</Row>
+          {!ticket.privacyComplaint && <Row label="Opened">{whenOf(ticket.createdAt)}</Row>}
           {ticket.answeredAt && <Row label="Last answered">{whenOf(ticket.answeredAt)}</Row>}
           {ticket.resolvedAt && <Row label="Resolved">{whenOf(ticket.resolvedAt)}</Row>}
-          {ticket.source === "SIGNED_IN" && ticket.answeredAt && <Row label="Client has seen the reply">{ticket.clientReadAt && ticket.clientReadAt >= ticket.answeredAt ? "Yes" : "Not yet"}</Row>}
+          {ticket.source === "SIGNED_IN" && ticket.answeredAt && <Row label="Requester has seen the reply">{ticket.clientReadAt && ticket.clientReadAt >= ticket.answeredAt ? "Yes" : "Not yet"}</Row>}
         </dl>
       </CardContent>
     </Card>
