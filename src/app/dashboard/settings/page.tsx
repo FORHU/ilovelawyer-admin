@@ -3,6 +3,8 @@
 import Link from "@/components/dashboard-link"
 
 import { TenantSettingsCard } from "@/components/settings/tenant-settings-card"
+import { AiModelPolicyCard } from "@/components/settings/ai-model-policy-card"
+import { Fragment } from "react"
 import { useAdminSettingsQuery } from "@/lib/settings/queries"
 
 /** Signup settings for each site. Prices and fees (plans, the AI top-up fee, client app pricing,
@@ -27,7 +29,10 @@ export default function SettingsPage() {
       {data && (
         <div className="grid gap-4 lg:grid-cols-2">
           {data.tenants.map((tenant) => (
-            <TenantSettingsCard key={tenant.code} tenant={tenant} />
+            <Fragment key={tenant.code}>
+              <TenantSettingsCard tenant={tenant} />
+              <AiModelPolicyCard tenant={tenant.code} />
+            </Fragment>
           ))}
         </div>
       )}
