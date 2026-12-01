@@ -3,7 +3,7 @@ import type { PersonaRoutingOverride } from "./queries"
 
 const MODELS = ["gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-terra", "deepseek-chat", "deepseek-reasoner"]
 
-function blocksModel(tenant: DashboardTenant, persona: string, model: string) {
+export function blocksModel(tenant: DashboardTenant, persona: string, model: string) {
   return (tenant === "KR" || persona === "intake_kr" || persona === "legal_kr" || persona === "auto") &&
     /(?:^|[/:])deepseek(?:[-/:.]|$)/i.test(model.trim())
 }
