@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import { TenantSelect } from "@/components/tenant-select"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -86,6 +87,7 @@ export function LawyerExitDecideDialog({ exit }: { exit: AdminLawyerExit }) {
     >
       <DialogTrigger render={<Button size="sm" />}>Decide</DialogTrigger>
       <DialogContent>
+        <TenantSelect disabled={mutation.isPending} />
         {step === "form" ? (
           <>
             <DialogHeader>

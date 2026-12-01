@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
 import type { OnChangeFn, SortingState } from "@tanstack/react-table"
 
 import { columns } from "@/components/users/columns"
@@ -58,7 +58,7 @@ export default function UsersPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
         <p className="text-muted-foreground text-sm">
-          All registered users. Approve or deny a pending signup — the user is notified by email either way.
+          Registered users in the selected tenant. Approve or deny a pending signup — the user is notified by email either way.
           Deleting a user permanently removes their account.
         </p>
       </div>

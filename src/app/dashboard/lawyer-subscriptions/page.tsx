@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation"
-
-// Each site has its own subscriptions, billed in its own currency; UK is the default.
+// The dashboard layout resolves unscoped bookmarks after authentication.
 export default function LawyerSubscriptionsIndexPage() {
-  redirect("/dashboard/lawyer-subscriptions/uk")
+  return null
 }

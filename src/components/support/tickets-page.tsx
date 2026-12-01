@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
 import { Search } from "lucide-react"
 
 import { SimpleSelect } from "@/components/support/simple-select"

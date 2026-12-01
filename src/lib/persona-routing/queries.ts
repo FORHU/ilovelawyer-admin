@@ -30,7 +30,7 @@ export function usePersonaRoutingOverridesQuery() {
   const accessToken = useAuthStore((s) => s.accessToken)
   return useQuery({
     queryKey: KEY,
-    queryFn: () => apiFetch<{ overrides: PersonaRoutingOverride[] }>(BASE).then((r) => r.overrides),
+    queryFn: () => apiFetch<{ overrides: PersonaRoutingOverride[]; availablePersonas: string[] }>(BASE),
     enabled: !!accessToken,
   })
 }

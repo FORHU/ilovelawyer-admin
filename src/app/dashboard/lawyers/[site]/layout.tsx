@@ -1,7 +1,8 @@
 "use client"
 
-import Link from "next/link"
-import { notFound, useParams, usePathname } from "next/navigation"
+import Link from "@/components/dashboard-link"
+import { notFound, useParams } from "next/navigation"
+import { useModulePath } from "@/components/dashboard-link"
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { APPLICATION_STATUS_LABELS, type ApplicationStatus } from "@/components/lawyers/lawyer-applications-page"
@@ -25,7 +26,7 @@ const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
  * status. Each tab is its own URL, so a reload or a shared link keeps it. */
 export default function LawyersSiteLayout({ children }: { children: React.ReactNode }) {
   const slug = useParams<{ site: string }>().site
-  const pathname = usePathname()
+  const pathname = useModulePath()
   const site = siteFromSlug(slug)
   if (!site) notFound()
 

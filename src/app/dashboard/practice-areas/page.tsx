@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation"
-
-// Each site has its own list; UK is the default.
+// The dashboard layout resolves unscoped bookmarks after authentication.
 export default function PracticeAreasIndexPage() {
-  redirect("/dashboard/practice-areas/uk")
+  return null
 }

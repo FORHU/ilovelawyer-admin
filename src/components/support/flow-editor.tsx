@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
 import { ArrowLeft, Plus, X } from "lucide-react"
 
 import { ChipInput } from "@/components/support/chip-input"

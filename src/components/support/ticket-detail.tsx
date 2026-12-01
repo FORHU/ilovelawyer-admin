@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
 import { ArrowLeft, CheckCircle2, Info, Loader2, RotateCcw, Send } from "lucide-react"
 import { toast } from "sonner"
 

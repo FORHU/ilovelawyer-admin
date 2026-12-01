@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
+import { useDashboardHref } from "@/components/dashboard-link"
 import { useRouter } from "next/navigation"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 
@@ -44,6 +45,7 @@ function referencesTo(flowId: string, flows: Record<string, SupportFlow>, cards:
 
 function CreateDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter()
+  const scoped = useDashboardHref()
   const edit = useDraftStore((s) => s.edit)
   const [title, setTitle] = useState("")
   const [audience, setAudience] = useState<SupportFlowAudience>("BOTH")
@@ -67,7 +69,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
         },
       }
     })
-    router.push(`/dashboard/support/flows/${encodeURIComponent(id)}`)
+    router.push(scoped(`/dashboard/support/flows/${encodeURIComponent(id)}`))
   }
 
   return (

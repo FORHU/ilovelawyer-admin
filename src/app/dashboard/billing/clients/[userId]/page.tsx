@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
+import Link from "@/components/dashboard-link"
 import { useParams } from "next/navigation"
 import type { OnChangeFn, SortingState } from "@tanstack/react-table"
 import { ArrowLeft } from "lucide-react"

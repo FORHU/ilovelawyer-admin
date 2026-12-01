@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { AUTH_PATHS } from "./src/lib/api-version";
+import { SITE_MODULES } from "./src/lib/dashboard-tenant";
 
 // Server-to-server proxy target (read at build/runtime in Node, not sent to the
 // browser as-is).
@@ -16,7 +17,17 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return AUTH_PATHS.map((source) => ({ source, destination: `${API_URL}${source}` }));
+    return {
+      beforeFiles: [
+        ...SITE_MODULES.map((module) => ({
+          source: `/dashboard/:site(kr|ph|uk)/${module}/:rest*`,
+          destination: `/dashboard/${module}/:site/:rest*`,
+        })),
+        { source: "/dashboard/:tenant(kr|ph|uk)/:rest+", destination: "/dashboard/:rest+" },
+      ],
+      afterFiles: AUTH_PATHS.map((source) => ({ source, destination: `${API_URL}${source}` })),
+      fallback: [],
+    };
   },
 };
 

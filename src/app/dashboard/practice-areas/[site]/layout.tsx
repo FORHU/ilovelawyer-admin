@@ -1,7 +1,8 @@
 "use client"
 
-import Link from "next/link"
-import { notFound, useParams, usePathname } from "next/navigation"
+import Link from "@/components/dashboard-link"
+import { notFound, useParams } from "next/navigation"
+import { useModulePath } from "@/components/dashboard-link"
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { LAWYER_SITES, LAWYER_SITE_NAMES as SITE_NAMES, type LawyerSite } from "@/lib/lawyers/queries"
@@ -10,7 +11,7 @@ import { LAWYER_SITES, LAWYER_SITE_NAMES as SITE_NAMES, type LawyerSite } from "
  * types they map to, as tabs. Each tab is its own URL, so a reload or a shared link keeps it. */
 export default function PracticeAreasSiteLayout({ children }: { children: React.ReactNode }) {
   const slug = useParams<{ site: string }>().site
-  const pathname = usePathname()
+  const pathname = useModulePath()
   const site = slug.toUpperCase()
   if (!(LAWYER_SITES as readonly string[]).includes(site)) notFound()
 
