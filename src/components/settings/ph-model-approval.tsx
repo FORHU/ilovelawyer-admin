@@ -27,10 +27,10 @@ export function PhModelApproval({ audience, model, notice, disabled, publish, ac
   const [now, setNow] = useState(Date.now)
   const label = `${model} for PH ${audience}`
   useEffect(() => {
-    if (!notice || notice.active) return
+    if (!editing && (!notice || notice.active)) return
     const tick = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(tick)
-  }, [notice])
+  }, [editing, notice])
 
   if (notice) {
     const earliest = new Date(notice.effectiveAfter)
@@ -58,7 +58,7 @@ export function PhModelApproval({ audience, model, notice, disabled, publish, ac
   }}>
     <label htmlFor={inputId}>Earliest activation (your local time)</label>
     <input id={inputId} type="datetime-local" required value={time} onChange={(event) => setTime(event.target.value)} />
-    <button type="submit" className="underline" disabled={disabled || !(new Date(time).getTime() > Date.now())}>Confirm contract and publish</button>
+    <button type="submit" className="underline" disabled={disabled || !(new Date(time).getTime() > now)}>Confirm contract and publish</button>
     <button type="button" className="ml-2 underline" onClick={() => setEditing(false)}>Cancel</button>
   </form>
 }
