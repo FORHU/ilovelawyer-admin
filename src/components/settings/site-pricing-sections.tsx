@@ -93,13 +93,15 @@ function ClientPricingSection({ site }: { site: LawyerSite }) {
       {data && !tenant && <NotSetUp site={site} />}
       {tenant && pricing && (
         <div className="grid gap-4 lg:grid-cols-2">
-          {tenant.case ? (
+          {site !== "KR" && (tenant.case ? (
             <ClientCasePricingCard key={`${tenant.code}-${tenant.case.updatedAt}`} pricing={pricing} row={tenant.case} />
           ) : (
             <NotSetUp site={site} />
-          )}
+          ))}
+          {site === "KR" ? <p>Korean clients receive 50 free intake messages per case. Paid client packs and promotions are disabled.</p> : <>
           <ClientTopUpPacksCard key={`${tenant.code}-${tenant.packs.map((p) => `${p.id}:${p.updatedAt}:${p.isDefault}`).join(",")}`} pricing={pricing} />
           <ClientPromosCard key={`${tenant.code}-${tenant.promos.map((p) => `${p.id}:${p.updatedAt}:${p.redemptions}`).join(",")}`} pricing={pricing} />
+          </>}
         </div>
       )}
     </Section>
