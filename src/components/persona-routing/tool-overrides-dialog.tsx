@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Loader2, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
-import { modelsForPersona, PERSONA_TOOLS } from "@/components/persona-routing/add-override-dialog"
+import { PERSONA_TOOLS } from "@/components/persona-routing/add-override-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -14,7 +14,7 @@ import { type PersonaRoutingOverride, useUpdatePersonaRoutingOverrideMutation } 
 /** CW-7 (decide_tool_model): pins a specific tool call, within this persona's turn, to one
  * model -- independent of (and always wins over) the persona's own routingMode/manualPinnedModel.
  * Wired into the real tool-call loop (run_function_chain/legal_responses_chain), not display-only. */
-export function ToolOverridesDialog({ override }: { override: PersonaRoutingOverride }) {
+export function ToolOverridesDialog({ override, availableModels }: { override: PersonaRoutingOverride; availableModels: string[] }) {
   const [open, setOpen] = useState(false)
   const [tool, setTool] = useState("")
   const [model, setModel] = useState("")
@@ -22,8 +22,7 @@ export function ToolOverridesDialog({ override }: { override: PersonaRoutingOver
 
   const current = override.toolOverrides ?? {}
   const availableTools = (PERSONA_TOOLS[override.persona as keyof typeof PERSONA_TOOLS] ?? []).filter((t) => !(t in current))
-  const availableModels = modelsForPersona(override.persona)
-  const canAdd = tool.trim() !== "" && model.trim() !== ""
+  const canAdd = availableTools.includes(tool) && availableModels.includes(model)
 
   function save(next: Record<string, string>) {
     const cleaned = Object.keys(next).length > 0 ? next : null

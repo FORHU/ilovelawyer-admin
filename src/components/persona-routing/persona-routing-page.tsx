@@ -1,10 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useContext, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
-import { AddOverrideDialog, modelsForPersona } from "@/components/persona-routing/add-override-dialog"
+import { AddOverrideDialog } from "@/components/persona-routing/add-override-dialog"
+import { TenantSelection } from "@/components/tenant-select"
+import type { DashboardTenant } from "@/lib/dashboard-tenant"
+import { effectiveOverride, modelsForPersona } from "@/lib/persona-routing/model-policy"
 import { ToolOverridesDialog } from "@/components/persona-routing/tool-overrides-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -19,13 +22,13 @@ function formatDateTime(iso: string): string {
 /** One row: the Switch flips AUTO<->MANUAL immediately (MANUAL needs a pinned model already on
  * the row, so it's disabled until one is set); the pinned-model Input saves on blur, only if the
  * value actually changed. Both share the row's single mutation so they never race each other. */
-function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
+function OverrideRow({ override, tenant }: { override: PersonaRoutingOverride; tenant: DashboardTenant }) {
   const update = useUpdatePersonaRoutingOverrideMutation()
   const [pinnedDraft, setPinnedDraft] = useState(override.manualPinnedModel ?? "")
 
   const isManual = override.routingMode === "MANUAL"
   const hasPin = pinnedDraft.trim() !== ""
-  const availableModels = modelsForPersona(override.persona)
+  const availableModels = modelsForPersona(tenant, override.persona)
 
   function setMode(manual: boolean) {
     if (manual && !hasPin) {
@@ -33,7 +36,7 @@ function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
       return
     }
     update.mutate(
-      { persona: override.persona, fields: { routingMode: manual ? "MANUAL" : "AUTO", manualPinnedModel: manual ? pinnedDraft.trim() : null } },
+      { persona: override.persona, fields: { routingMode: manual ? "MANUAL" : "AUTO", manualPinnedModel: manual ? pinnedDraft.trim() : null, toolOverrides: override.toolOverrides } },
       {
         onSuccess: () => toast.success(`${override.persona} is now ${manual ? "MANUAL" : "AUTO"}`),
         onError: (err) => toast.error((err as Error).message),
@@ -42,10 +45,11 @@ function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
   }
 
   function savePin(next: string) {
+    if (!availableModels.includes(next)) return
     setPinnedDraft(next)
     if (next === (override.manualPinnedModel ?? "")) return
     update.mutate(
-      { persona: override.persona, fields: { routingMode: override.routingMode, manualPinnedModel: next || null } },
+      { persona: override.persona, fields: { routingMode: override.routingMode, manualPinnedModel: next, toolOverrides: override.toolOverrides } },
       { onSuccess: () => toast.success(`${override.persona}'s pinned model updated`), onError: (err) => toast.error((err as Error).message) }
     )
   }
@@ -74,7 +78,7 @@ function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
         </Select>
       </TableCell>
       <TableCell>
-        <ToolOverridesDialog override={override} />
+        <ToolOverridesDialog override={override} availableModels={availableModels} />
       </TableCell>
       <TableCell className="text-muted-foreground text-sm">{formatDateTime(override.updatedAt)}</TableCell>
       <TableCell>{update.isPending && <Loader2 className="size-3.5 animate-spin" />}</TableCell>
@@ -89,8 +93,10 @@ function OverrideRow({ override }: { override: PersonaRoutingOverride }) {
  * a change here is not instant on its side, but needs no chat-wonder deploy either.
  */
 export function PersonaRoutingPage() {
+  const tenant = useContext(TenantSelection)?.tenant
   const { data: routing, isLoading, isError, error } = usePersonaRoutingOverridesQuery()
   const data = routing?.overrides
+  if (!tenant) return null
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,7 +109,7 @@ export function PersonaRoutingPage() {
       </div>
 
       <div className="flex flex-wrap items-end justify-end gap-3">
-        <AddOverrideDialog existing={data?.map((o) => o.persona) ?? []} allowed={routing?.availablePersonas ?? []} />
+        <AddOverrideDialog tenant={tenant} existing={data?.map((o) => o.persona) ?? []} allowed={routing?.availablePersonas ?? []} />
       </div>
 
       {isLoading && <p className="text-muted-foreground text-sm">Loading…</p>}
@@ -124,7 +130,7 @@ export function PersonaRoutingPage() {
             </TableHeader>
             <TableBody>
               {data.map((override) => (
-                <OverrideRow key={override.persona} override={override} />
+                <OverrideRow key={override.persona} tenant={tenant} override={effectiveOverride(tenant, override)} />
               ))}
             </TableBody>
           </Table>
