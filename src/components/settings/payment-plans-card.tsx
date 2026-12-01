@@ -12,10 +12,15 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { currencyDecimals, formatMoney, inputToMinor, minorToInput } from "@/components/billing/format"
+import { TierModelField } from "@/components/settings/tier-model-field"
+import { blocksModel } from "@/lib/persona-routing/model-policy"
+import { supportsLawyerTierModel } from "@/lib/settings/tier-models"
 import {
   type PaymentPlan,
+  type PaymentPlanFields,
   type PlanCurrency,
   type TenantSettings,
+  type TierModelOption,
   useCreatePaymentPlanMutation,
   useUpdatePaymentPlanMutation,
 } from "@/lib/settings/queries"
@@ -25,6 +30,7 @@ function formatDateTime(iso: string): string {
 }
 
 interface Draft {
+  defaultAiModel: string | null
   name: string
   description: string
   adminNotes: string
@@ -50,6 +56,7 @@ function allowanceMinorOf(usd: number, unit: AllowanceUnit): number {
 
 function draftFrom(plan: PaymentPlan, unit: AllowanceUnit): Draft {
   return {
+    defaultAiModel: plan.defaultAiModel ?? null,
     name: plan.name,
     description: plan.description ?? "",
     adminNotes: plan.adminNotes ?? "",
@@ -60,7 +67,7 @@ function draftFrom(plan: PaymentPlan, unit: AllowanceUnit): Draft {
   }
 }
 
-const EMPTY_DRAFT: Draft = { name: "", description: "", adminNotes: "", fee: "", aiAllowance: "", caseLimit: "", clientRequestLimit: "" }
+const EMPTY_DRAFT: Draft = { defaultAiModel: null, name: "", description: "", adminNotes: "", fee: "", aiAllowance: "", caseLimit: "", clientRequestLimit: "" }
 
 function parseDraft(draft: Draft, unit: AllowanceUnit) {
   // Null for anything the currency can't hold, like part of a won.
@@ -113,11 +120,13 @@ export function FeeField({ currency, value, onChange, label = "Fee / month" }: {
 function TierRow({
   tenantCode,
   plan,
+  options,
   unit,
   onDirtyChange,
 }: {
   tenantCode: TenantSettings["code"]
   plan: PaymentPlan
+  options?: TierModelOption[]
   unit: AllowanceUnit
   /** Reports this row's current save-eligibility to the parent, so "Save all" can reach it — see
    * PaymentPlansCard. Re-registers every render (not just on dirty/valid change) so the closure
@@ -129,32 +138,28 @@ function TierRow({
   // naturally; a save-in-flight is never clobbered.
   const [draft, setDraft] = useState<Draft>(() => draftFrom(plan, unit))
   const updateMutation = useUpdatePaymentPlanMutation()
+  const modelsAllowed = supportsLawyerTierModel(tenantCode, plan.code)
 
   const parsed = parseDraft(draft, unit)
-  const dirty =
-    draft.name !== plan.name ||
-    draft.description !== (plan.description ?? "") ||
-    draft.adminNotes !== (plan.adminNotes ?? "") ||
-    parsed.priceMinor !== plan.priceMinor ||
-    parsed.allowanceMinor !== allowanceMinorOf(plan.includedAllowanceUsd, unit) ||
-    parsed.caseLimit !== plan.caseLimit ||
-    parsed.clientRequestLimit !== (plan.clientRequestLimit ?? 0)
+  const patch: Partial<PaymentPlanFields> = {}
+  if (draft.name.trim() !== plan.name.trim()) patch.name = draft.name.trim()
+  if (draft.description.trim() !== (plan.description ?? "").trim()) patch.description = draft.description.trim()
+  if (draft.adminNotes.trim() !== (plan.adminNotes ?? "").trim()) patch.adminNotes = draft.adminNotes.trim()
+  if (parsed.priceMinor !== plan.priceMinor) patch.priceMinor = parsed.priceMinor
+  if (parsed.allowanceMinor !== allowanceMinorOf(plan.includedAllowanceUsd, unit)) patch.includedAllowanceUsd = parsed.includedAllowanceUsd
+  if (parsed.caseLimit !== plan.caseLimit) patch.caseLimit = parsed.caseLimit
+  if (parsed.clientRequestLimit !== (plan.clientRequestLimit ?? 0)) patch.clientRequestLimit = parsed.clientRequestLimit
+  if (options && draft.defaultAiModel !== (plan.defaultAiModel ?? null)) patch.defaultAiModel = draft.defaultAiModel
+  const dirty = Object.keys(patch).length > 0
+  const valid = parsed.valid && (!patch.defaultAiModel || options?.some((item) => item.model === patch.defaultAiModel) === true)
 
   function save() {
-    if (!parsed.valid) return
+    if (!valid || !dirty) return
     updateMutation.mutate(
       {
         code: tenantCode,
         planId: plan.id,
-        patch: {
-          name: draft.name.trim(),
-          description: draft.description.trim(),
-          adminNotes: draft.adminNotes.trim(),
-          priceMinor: parsed.priceMinor,
-          includedAllowanceUsd: parsed.includedAllowanceUsd,
-          caseLimit: parsed.caseLimit,
-          clientRequestLimit: parsed.clientRequestLimit,
-        },
+        patch,
       },
       { onSuccess: () => toast.success(`${draft.name.trim()} saved`), onError: (err) => toast.error((err as Error).message) }
     )
@@ -170,7 +175,7 @@ function TierRow({
   const busy = updateMutation.isPending
 
   useEffect(() => {
-    onDirtyChange(plan.id, parsed.valid && dirty && !busy, save)
+    onDirtyChange(plan.id, valid && dirty && !busy, save)
   })
 
   return (
@@ -205,6 +210,12 @@ function TierRow({
       <div className="flex flex-wrap gap-4">
         <FeeField currency={plan.currency} value={draft.fee} onChange={(fee) => setDraft((d) => ({ ...d, fee }))} />
         <FeeField label="AI allowance / month" currency={unit.currency} value={draft.aiAllowance} onChange={(aiAllowance) => setDraft((d) => ({ ...d, aiAllowance }))} />
+        {options && modelsAllowed && <TierModelField tenant={tenantCode} tier={draft.name} options={options} saved={plan.defaultAiModel ?? null} value={draft.defaultAiModel} onChange={(defaultAiModel) => setDraft((d) => ({ ...d, defaultAiModel }))} />}
+        {options && !modelsAllowed && plan.defaultAiModel && draft.defaultAiModel && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setDraft((d) => ({ ...d, defaultAiModel: null }))}>
+            Clear unused Student model
+          </Button>
+        )}
         <div className="flex flex-col gap-1">
           <Label className="text-xs">Case limit</Label>
           <Input type="number" min={0} step="1" value={draft.caseLimit} onChange={(e) => setDraft((d) => ({ ...d, caseLimit: e.target.value }))} className="h-8 w-24" />
@@ -224,7 +235,7 @@ function TierRow({
           />
         </div>
         <div className="ml-auto flex items-end">
-          <Button size="sm" onClick={save} disabled={!parsed.valid || !dirty || busy}>
+          <Button size="sm" onClick={save} disabled={!valid || !dirty || busy}>
             {updateMutation.isPending && <Loader2 className="size-3.5 animate-spin" />}
             Save
           </Button>
@@ -240,11 +251,15 @@ function TierRow({
   )
 }
 
-function AddTierRow({ tenantCode, currency, unit }: { tenantCode: TenantSettings["code"]; currency: PlanCurrency; unit: AllowanceUnit }) {
+function AddTierRow({ tenantCode, currency, unit, options }: { tenantCode: TenantSettings["code"]; currency: PlanCurrency; unit: AllowanceUnit; options?: TierModelOption[] }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const createMutation = useCreatePaymentPlanMutation()
   const parsed = parseDraft(draft, unit)
+  const code = draft.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")
+  const modelsAllowed = supportsLawyerTierModel(tenantCode, code)
+  const selectedModel = modelsAllowed ? draft.defaultAiModel : null
+  const valid = parsed.valid && (!selectedModel || options?.some((item) => item.model === selectedModel) === true)
 
   if (!open) {
     return (
@@ -256,13 +271,13 @@ function AddTierRow({ tenantCode, currency, unit }: { tenantCode: TenantSettings
   }
 
   function create() {
-    if (!parsed.valid) return
-    const code = draft.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")
+    if (!valid) return
     createMutation.mutate(
       {
         code: tenantCode,
         plan: {
           code,
+          ...(selectedModel && { defaultAiModel: selectedModel }),
           name: draft.name.trim(),
           description: draft.description.trim(),
           adminNotes: draft.adminNotes.trim(),
@@ -307,6 +322,7 @@ function AddTierRow({ tenantCode, currency, unit }: { tenantCode: TenantSettings
       <div className="flex flex-wrap gap-4">
         <FeeField currency={currency} value={draft.fee} onChange={(fee) => setDraft((d) => ({ ...d, fee }))} />
         <FeeField label="AI allowance / month" currency={unit.currency} value={draft.aiAllowance} onChange={(aiAllowance) => setDraft((d) => ({ ...d, aiAllowance }))} />
+        {options && modelsAllowed && <TierModelField tenant={tenantCode} tier={draft.name} options={options} saved={null} value={draft.defaultAiModel} onChange={(defaultAiModel) => setDraft((d) => ({ ...d, defaultAiModel }))} />}
         <div className="flex flex-col gap-1">
           <Label className="text-xs">Case limit</Label>
           <Input type="number" min={0} step="1" value={draft.caseLimit} onChange={(e) => setDraft((d) => ({ ...d, caseLimit: e.target.value }))} className="h-8 w-24" />
@@ -329,7 +345,7 @@ function AddTierRow({ tenantCode, currency, unit }: { tenantCode: TenantSettings
           <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)} disabled={createMutation.isPending}>
             Cancel
           </Button>
-          <Button size="sm" onClick={create} disabled={!parsed.valid || createMutation.isPending}>
+          <Button size="sm" onClick={create} disabled={!valid || createMutation.isPending}>
             {createMutation.isPending && <Loader2 className="size-3.5 animate-spin" />}
             Create
           </Button>
@@ -349,6 +365,11 @@ function AddTierRow({ tenantCode, currency, unit }: { tenantCode: TenantSettings
  */
 export function PaymentPlansCard({ tenant }: { tenant: TenantSettings }) {
   const plans = [...tenant.paymentPlans].sort((a, b) => a.level - b.level)
+  const options = tenant.tierModelOptions?.filter((item) =>
+    !blocksModel(tenant.code, "legal", item.model) &&
+    Number.isFinite(item.inputUsdPerMillion) && item.inputUsdPerMillion >= 0 &&
+    Number.isFinite(item.outputUsdPerMillion) && item.outputUsdPerMillion >= 0
+  )
   // AI allowances are shown in the site's currency at its top-up rate (won on KR).
   const unit: AllowanceUnit = { currency: tenant.planCurrency, perUsd: tenant.accountTopUp?.perUsd ?? 1 }
 
@@ -386,14 +407,15 @@ export function PaymentPlansCard({ tenant }: { tenant: TenantSettings }) {
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
         <p className="text-muted-foreground">A lawyer picks one of these at signup and can upgrade later. Stripe billing isn&apos;t live yet, so no fee is charged.</p>
+        {options && <p className="text-muted-foreground text-sm">The default lawyer AI model applies to new legal chat, research and drafting requests after routing settings refresh.</p>}
         {plans.length === 0 && <p className="text-muted-foreground text-sm">No tiers yet.</p>}
         {plans.map((plan) => (
-          <TierRow key={plan.id} tenantCode={tenant.code} plan={plan} unit={unit} onDirtyChange={handleDirtyChange} />
+          <TierRow key={plan.id} tenantCode={tenant.code} plan={plan} unit={unit} options={options} onDirtyChange={handleDirtyChange} />
         ))}
       </CardContent>
       <Separator />
       <CardFooter className="pt-4">
-        <AddTierRow tenantCode={tenant.code} currency={tenant.planCurrency} unit={unit} />
+        <AddTierRow tenantCode={tenant.code} currency={tenant.planCurrency} unit={unit} options={options} />
       </CardFooter>
     </Card>
   )

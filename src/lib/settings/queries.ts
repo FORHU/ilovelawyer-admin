@@ -51,6 +51,7 @@ export interface PlanCurrencyOption {
 }
 export interface PaymentPlan {
   id: string
+  defaultAiModel?: string | null
   code: string
   name: string
   // Shown to the lawyer on the plan picker.
@@ -73,6 +74,7 @@ export interface PaymentPlan {
 }
 
 export interface TenantSettings {
+  tierModelOptions?: TierModelOption[]
   code: TenantCode
   name: string
   autoApproveSignups: boolean
@@ -134,6 +136,7 @@ export function useUpdateAccountTopUpFeeMutation() {
 }
 
 export interface PaymentPlanFields {
+  defaultAiModel?: string | null
   code: string
   name: string
   description?: string
@@ -144,6 +147,12 @@ export interface PaymentPlanFields {
   includedAllowanceUsd: number
   caseLimit: number
   clientRequestLimit?: number
+}
+
+export interface TierModelOption {
+  model: string
+  inputUsdPerMillion: number
+  outputUsdPerMillion: number
 }
 
 export function useCreatePaymentPlanMutation() {
