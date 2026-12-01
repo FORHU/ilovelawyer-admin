@@ -150,7 +150,17 @@ export type SupportTicketStatus = "OPEN" | "ANSWERED" | "RESOLVED"
 export type SupportTicketSource = "SIGNED_IN" | "SIGNED_OUT"
 export type SupportMessageAuthor = "CLIENT" | "ADMIN" | "SYSTEM"
 
+export interface PrivacyComplaint {
+  requesterRole: "CLIENT" | "LAWYER"
+  receivedAt: string
+  dueAt: string
+  acknowledgedAt: string | null
+  acknowledgementStatus: "PENDING" | "DUE_SOON" | "OVERDUE" | "ACKNOWLEDGED"
+  routingStatus: "PENDING" | "SENT" | "NOT_REQUIRED"
+}
+
 export interface SupportTicketRow {
+  privacyComplaint?: PrivacyComplaint | null
   id: string
   status: SupportTicketStatus
   source: SupportTicketSource
@@ -193,6 +203,7 @@ export interface SupportTicketMessage {
 }
 
 export interface SupportTicketDetail {
+  privacyComplaint?: PrivacyComplaint | null
   id: string
   status: SupportTicketStatus
   source: SupportTicketSource

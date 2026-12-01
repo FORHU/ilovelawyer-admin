@@ -5,6 +5,7 @@ import Link from "@/components/dashboard-link"
 import { Search } from "lucide-react"
 
 import { SimpleSelect } from "@/components/support/simple-select"
+import { PrivacyComplaintSummary } from "@/components/support/privacy-complaint-summary"
 import { formatAge, OverdueBadge, StatusBadge, useFlowTitle, whenOf, STATUS_LABEL } from "@/components/support/ticket-status"
 import { ListPagination } from "@/components/list-pagination"
 import { Badge } from "@/components/ui/badge"
@@ -52,12 +53,12 @@ export function TicketsPage() {
     page,
   })
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
-  const overdueCount = data?.data.filter((t) => t.overdue).length ?? 0
+  const overdueCount = data?.data.filter((t) => t.overdue || t.privacyComplaint?.acknowledgementStatus === "OVERDUE").length ?? 0
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted-foreground max-w-3xl text-sm">
-        Messages clients and visitors sent the team after the chat couldn&apos;t help. Replying emails them, and shows live to a signed-in client who is online.
+        Support conversations and privacy complaints from clients, lawyers and visitors.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -129,13 +130,14 @@ export function TicketsPage() {
                   </TableRow>
                 )}
                 {data.data.map((ticket) => (
-                  <TableRow key={ticket.id} className={cn(ticket.overdue && "bg-destructive/5 hover:bg-destructive/10")}>
+                  <TableRow key={ticket.id} className={cn((ticket.overdue || ticket.privacyComplaint?.acknowledgementStatus === "OVERDUE") && "bg-destructive/5 hover:bg-destructive/10")}>
                     <TableCell className="max-w-56">
                       <Link href={`/dashboard/support/tickets/${ticket.id}`} className="block truncate font-medium underline-offset-2 hover:underline">
                         {ticket.name ?? ticket.email}
                       </Link>
                       <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
                         <span className="truncate">{ticket.name ? ticket.email : ""}</span>
+                        {ticket.privacyComplaint && <Badge variant="outline">{ticket.privacyComplaint.requesterRole === "LAWYER" ? "Lawyer" : "Client"}</Badge>}
                         {ticket.source === "SIGNED_OUT" && <Badge variant="outline">Signed out</Badge>}
                       </span>
                     </TableCell>
@@ -150,7 +152,9 @@ export function TicketsPage() {
                         {ticket.overdue && <OverdueBadge />}
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm">{ticket.flowId ? flowTitle(ticket.flowId) : <span className="text-muted-foreground">None</span>}</TableCell>
+                    <TableCell className="text-sm">{ticket.privacyComplaint
+                      ? <PrivacyComplaintSummary complaint={ticket.privacyComplaint} />
+                      : ticket.flowId ? flowTitle(ticket.flowId) : <span className="text-muted-foreground">None</span>}</TableCell>
                     <TableCell className="tabular-nums">{formatAge(ticket.ageHours)}</TableCell>
                     <TableCell className="text-muted-foreground text-sm">{whenOf(ticket.lastMessageAt)}</TableCell>
                   </TableRow>
