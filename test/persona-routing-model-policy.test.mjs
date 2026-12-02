@@ -14,6 +14,26 @@ test("KR model and tool pickers offer only allowed models for every persona, inc
   }
 })
 
+test("UK blocks DeepSeek for every persona too, same as KR", () => {
+  for (const persona of ["legal_uk", "intake", "auto", "other"]) {
+    assert.deepEqual(modelsForPersona("UK", persona), ["gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-terra"])
+  }
+})
+
+test("'auto' is not special-cased -- PH allows it the same as any other non-KR/UK persona", () => {
+  assert.ok(modelsForPersona("PH", "auto").includes("deepseek-chat"))
+})
+
+test("modelsForPersona filters to the tenant's real approved-models policy when one is given", () => {
+  const policy = { clients: ["gpt-5.6-luna", "deepseek-chat"], lawyers: ["gpt-5.6-luna", "gpt-5.6-terra"] }
+  assert.deepEqual(modelsForPersona("PH", "intake", policy), ["gpt-5.6-luna", "deepseek-chat"])
+  assert.deepEqual(modelsForPersona("PH", "legal", policy), ["gpt-5.6-luna", "gpt-5.6-terra"])
+  // non-intake/non-legal (e.g. "auto") uses the intersection of both audiences.
+  assert.deepEqual(modelsForPersona("PH", "auto", policy), ["gpt-5.6-luna"])
+  // Without a policy arg (still loading), falls back to the full static list.
+  assert.ok(modelsForPersona("PH", "intake").includes("gpt-6-luna"))
+})
+
 test("a stale KR manual pin falls back to AUTO and only blocked tools are removed", () => {
   for (const model of ["deepseek-chat", "deepseek-reasoner", " DeepSeek/DeepSeek-R1 ", "gateway/deepseek.v3"]) {
     assert.deepEqual(effectiveOverride("KR", { ...saved, manualPinnedModel: model }), {
@@ -28,11 +48,16 @@ test("a permitted manual pin survives cleanup, including on a new KR persona", (
   assert.deepEqual(effectiveOverride("KR", row), { ...row, toolOverrides: { legal_research: "gpt-6-luna" } })
 })
 
-test("PH and UK retain their legal models and existing auto policy", () => {
-  for (const [site, persona] of [["PH", "legal"], ["UK", "legal_uk"]]) {
-    const row = { ...saved, persona }
-    assert.deepEqual(effectiveOverride(site, row), row)
-    assert.ok(modelsForPersona(site, persona).includes("deepseek-chat"))
-    assert.ok(!modelsForPersona(site, "auto").includes("deepseek-chat"))
-  }
+test("PH retains its legal models (not blocked like KR/UK)", () => {
+  const row = { ...saved, persona: "legal" }
+  assert.deepEqual(effectiveOverride("PH", row), row)
+  assert.ok(modelsForPersona("PH", "legal").includes("deepseek-chat"))
+})
+
+test("UK's existing DeepSeek pin/tools are cleaned up the same way KR's are", () => {
+  const row = { ...saved, persona: "legal_uk" }
+  assert.deepEqual(effectiveOverride("UK", row), {
+    ...row, routingMode: "AUTO", manualPinnedModel: null, toolOverrides: { legal_research: "gpt-6-luna" },
+  })
+  assert.ok(!modelsForPersona("UK", "legal_uk").includes("deepseek-chat"))
 })

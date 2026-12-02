@@ -8,11 +8,16 @@ import { useAuthStore } from "@/lib/store/auth.store"
 
 export type RoutingMode = "AUTO" | "MANUAL"
 
+/** "none" | "low" | "medium" | "high"; null keeps chat-wonder-v2-api's env-var-driven default
+ * (only consumed there for legal/legal_uk/legal_kr/intake/intake_kr). */
+export type ReasoningEffort = "none" | "low" | "medium" | "high"
+
 export interface PersonaRoutingOverride {
   persona: string
   routingMode: RoutingMode
   manualPinnedModel: string | null
   toolOverrides: Record<string, string> | null
+  reasoningEffort: ReasoningEffort | null
   updatedAt: string
   updatedById: string | null
 }
@@ -21,6 +26,7 @@ export type PersonaRoutingOverrideFields = {
   routingMode: RoutingMode
   manualPinnedModel?: string | null
   toolOverrides?: Record<string, string> | null
+  reasoningEffort?: ReasoningEffort | null
 }
 
 const BASE = "/api/admin/persona-routing"
