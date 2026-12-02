@@ -137,7 +137,9 @@ export function PersonaRoutingPage() {
   const tenant = useContext(TenantSelection)?.tenant
   const { data: routing, isLoading, isError, error } = usePersonaRoutingOverridesQuery()
   const { data: policy } = useAiModelPolicyQuery(tenant ?? "PH")
-  const data = routing?.overrides
+  // Legacy rows can outlive the picker change until the production data cleanup runs.
+  // Never present the untagged fallback as an editable admin persona.
+  const data = routing?.overrides.filter((override) => override.persona !== "auto")
   if (!tenant) return null
 
   return (
