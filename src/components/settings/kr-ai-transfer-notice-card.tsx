@@ -186,7 +186,7 @@ function NoticeEditor({ initial, reload }: { initial: NoticeState; reload: () =>
             Import existing notice
           </Button>
         )}
-        <Button onClick={() => setPreview("publish")} disabled={dirty || !complete || !changed || busy || conflict}>
+        <Button onClick={() => setPreview("publish")} disabled={state.legacyImportAvailable || dirty || !complete || !changed || busy || conflict}>
           Preview and publish
         </Button>
       </div>
