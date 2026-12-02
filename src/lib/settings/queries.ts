@@ -193,6 +193,22 @@ export function useChangePlanCurrencyMutation() {
   })
 }
 
+/** The tenant's approved-models policy ("Approved AI models" in Settings) -- same
+ * ["ai-model-policy", tenant] cache entry ai-model-policy-card.tsx's own query already uses, so
+ * a tenant switch or edit there is reflected here too without a duplicate fetch. */
+export interface AiModelPolicy {
+  tenant: TenantCode
+  clients: string[]
+  lawyers: string[]
+}
+
+export function useAiModelPolicyQuery(tenant: TenantCode) {
+  return useQuery({
+    queryKey: ["ai-model-policy", tenant],
+    queryFn: () => apiFetch<AiModelPolicy>("/api/admin/ai-model-policy"),
+  })
+}
+
 export function useApprovePendingMutation() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -8,15 +8,18 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { type RoutingMode, useUpdatePersonaRoutingOverrideMutation } from "@/lib/persona-routing/queries"
+import { type ReasoningEffort, type RoutingMode, useUpdatePersonaRoutingOverrideMutation } from "@/lib/persona-routing/queries"
 import type { DashboardTenant } from "@/lib/dashboard-tenant"
-import { modelsForPersona } from "@/lib/persona-routing/model-policy"
+import { modelsForPersona, type ApprovedModelPolicy } from "@/lib/persona-routing/model-policy"
 
 /** Personas chat-wonder-v2-api's model_router.py actually calls decide_turn_model for
  * (the_server.py's _legal_model_override/_intake_model_override call sites). Every other
  * persona (stylist, garment, maps, cosmetics, nav, tailor) runs on CHAT_MODEL and ignores
- * routing overrides entirely -- listing them here would let an admin "set" something inert. */
+ * routing overrides entirely -- listing them here would let an admin "set" something inert.
+ * These are also the only personas the_server.py reads a reasoningEffort override for. */
 type ToolPersona = "legal" | "legal_uk" | "legal_kr" | "intake" | "intake_kr"
+const REASONING_EFFORT_PERSONAS: readonly string[] = ["legal", "legal_uk", "legal_kr", "intake", "intake_kr"]
+const REASONING_EFFORT_OPTIONS: ReasoningEffort[] = ["none", "low", "medium", "high"]
 
 /** Each persona's real tool whitelist, from process_persona's own *_whitelist lists in
  * the_server.py. Scopes the tool-override dropdown so an admin can't pin a model to a tool
@@ -50,15 +53,16 @@ export const PERSONA_TOOLS: Record<ToolPersona, string[]> = {
   intake_kr: ["search_law", "get_law_text", "search_decisions", "get_decision_text", "mark_case_ready", "create_case"],
 }
 
-export function AddOverrideDialog({ tenant, existing, allowed }: { tenant: DashboardTenant; existing: string[]; allowed: string[] }) {
+export function AddOverrideDialog({ tenant, policy, existing, allowed }: { tenant: DashboardTenant; policy?: ApprovedModelPolicy; existing: string[]; allowed: string[] }) {
   const [open, setOpen] = useState(false)
   const [persona, setPersona] = useState("")
   const [routingMode, setRoutingMode] = useState<RoutingMode>("MANUAL")
   const [pinnedModel, setPinnedModel] = useState("")
+  const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort | "unset">("unset")
   const update = useUpdatePersonaRoutingOverrideMutation()
 
   const availablePersonas = allowed.filter((p) => !existing.includes(p))
-  const availableModels = modelsForPersona(tenant, persona)
+  const availableModels = modelsForPersona(tenant, persona, policy)
   const personaError = persona.trim() === "" ? null : existing.includes(persona.trim()) ? "Already has an override — edit it in the table instead." : null
   const pinError = routingMode === "MANUAL" && !availableModels.includes(pinnedModel) ? "Required for MANUAL." : null
   const canSave = persona.trim() !== "" && !personaError && !pinError
@@ -67,12 +71,19 @@ export function AddOverrideDialog({ tenant, existing, allowed }: { tenant: Dashb
     setPersona("")
     setRoutingMode("MANUAL")
     setPinnedModel("")
+    setReasoningEffort("unset")
   }
 
   function save() {
     if (!canSave) return
     update.mutate(
-      { persona: persona.trim(), fields: { routingMode, manualPinnedModel: routingMode === "MANUAL" ? pinnedModel.trim() : null } },
+      {
+        persona: persona.trim(),
+        fields: {
+          routingMode, manualPinnedModel: routingMode === "MANUAL" ? pinnedModel.trim() : null,
+          reasoningEffort: reasoningEffort === "unset" ? null : reasoningEffort,
+        },
+      },
       {
         onSuccess: () => {
           toast.success(`${persona.trim()} is now ${routingMode === "MANUAL" ? `pinned to ${pinnedModel.trim()}` : "on AUTO"}`)
@@ -115,7 +126,7 @@ export function AddOverrideDialog({ tenant, existing, allowed }: { tenant: Dashb
             onValueChange={(v) => {
               const next = v ?? ""
               setPersona(next)
-              if (!modelsForPersona(tenant, next).includes(pinnedModel)) setPinnedModel("")
+              if (!modelsForPersona(tenant, next, policy).includes(pinnedModel)) setPinnedModel("")
             }}
           >
             <SelectTrigger id="persona-name" aria-invalid={!!personaError}>
@@ -168,6 +179,28 @@ export function AddOverrideDialog({ tenant, existing, allowed }: { tenant: Dashb
               </SelectContent>
             </Select>
             {pinError && <p className="text-destructive text-xs">{pinError}</p>}
+          </div>
+        )}
+        {REASONING_EFFORT_PERSONAS.includes(persona) && (
+          <div className="flex flex-col gap-2">
+            <Label className="font-normal select-text">Reasoning effort</Label>
+            <Select
+              items={[{ value: "unset", label: "unset (server default)" }, ...REASONING_EFFORT_OPTIONS.map((o) => ({ value: o, label: o }))]}
+              value={reasoningEffort}
+              onValueChange={(v) => setReasoningEffort((v as ReasoningEffort | "unset") ?? "unset")}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unset">unset (server default)</SelectItem>
+                {REASONING_EFFORT_OPTIONS.map((o) => (
+                  <SelectItem key={o} value={o}>
+                    {o}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         )}
         <DialogFooter>
