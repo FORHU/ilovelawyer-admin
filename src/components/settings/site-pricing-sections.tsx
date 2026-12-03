@@ -4,6 +4,7 @@ import { AccountTopUpPricingCard } from "@/components/settings/account-topup-pri
 import { ClientCasePricingCard } from "@/components/settings/client-case-pricing-card"
 import { ClientPromosCard } from "@/components/settings/client-promos-card"
 import { ClientTopUpPacksCard } from "@/components/settings/client-topup-packs-card"
+import { LawyerTrialForm } from "@/components/settings/lawyer-trial-form"
 import { LawyerPricingCard } from "@/components/settings/lawyer-pricing-card"
 import { PaymentPlansCard } from "@/components/settings/payment-plans-card"
 import { SiteCurrencyCard } from "@/components/settings/site-currency-card"
@@ -69,6 +70,12 @@ function LawyerPlansSections({ site }: { site: LawyerSite }) {
           // Also keyed on the top-up rate: the AI allowances are shown in won at that rate on KR.
           <PaymentPlansCard key={`${tenant.code}-${tenant.accountTopUp?.rateUpdatedAt}-${tenant.paymentPlans.map((p) => p.updatedAt).join(",")}`} tenant={tenant} />
         )}
+      </Section>
+      <Section title="Lawyer free trial" description="Choose how long new solo lawyer trials last on this site. Trials already started keep their original end date.">
+        <QueryState isLoading={isLoading} error={error} what="trial duration" />
+        {tenant && (typeof tenant.planTrialDays === "number" ? (
+          <LawyerTrialForm key={`${tenant.code}-${tenant.planTrialDays}`} tenant={tenant} />
+        ) : <p className="text-muted-foreground text-sm">Trial duration is unavailable.</p>)}
       </Section>
       <Section title="Account AI top-up" description="What lawyers pay to top up their account's AI usage, and the platform fee on it. Changes apply immediately.">
         <QueryState isLoading={isLoading} error={error} what="the top-up fee" />
