@@ -74,6 +74,7 @@ export interface PaymentPlan {
 }
 
 export interface TenantSettings {
+  planTrialDays: number
   tierModelOptions?: TierModelOption[]
   code: TenantCode
   name: string
@@ -118,6 +119,18 @@ export function useUpdateTenantSettingMutation() {
       apiFetch<TenantSettings>(`/api/admin/settings/tenants/${code}`, {
         method: "PATCH",
         body: JSON.stringify({ autoApproveSignups }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: settingsQueryKey }),
+  })
+}
+
+export function useUpdatePlanTrialDaysMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ code, planTrialDays }: { code: TenantCode; planTrialDays: number }) =>
+      apiFetch<TenantSettings>(`/api/admin/settings/tenants/${code}`, {
+        method: "PATCH",
+        body: JSON.stringify({ planTrialDays }),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: settingsQueryKey }),
   })
