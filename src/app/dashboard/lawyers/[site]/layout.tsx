@@ -2,6 +2,7 @@
 
 import Link from "@/components/dashboard-link"
 import { notFound, useParams } from "next/navigation"
+import { MailPlus } from "lucide-react"
 import { useModulePath } from "@/components/dashboard-link"
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -22,8 +23,11 @@ const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
   REJECTED: "bg-destructive",
 }
 
+/** The tabs: one per application status, then the site's invitations (docs/adr/0023 in ilovelawyer-api). */
+type LawyersTab = ApplicationStatus | "INVITES"
+
 /** One site's Lawyer applications, picked from the sidebar like Practice Area, with a tab per
- * status. Each tab is its own URL, so a reload or a shared link keeps it. */
+ * status and one for invitations. Each tab is its own URL, so a reload or a shared link keeps it. */
 export default function LawyersSiteLayout({ children }: { children: React.ReactNode }) {
   const slug = useParams<{ site: string }>().site
   const pathname = useModulePath()
@@ -31,12 +35,22 @@ export default function LawyersSiteLayout({ children }: { children: React.ReactN
   if (!site) notFound()
 
   const base = `/dashboard/lawyers/${slug}`
-  const tabs: { value: ApplicationStatus; href: string }[] = [
-    { value: "PENDING", href: base },
-    { value: "VERIFIED", href: `${base}/approved` },
-    { value: "REJECTED", href: `${base}/rejected` },
+  const tabs: { value: LawyersTab; href: string; label: string; dot?: string }[] = [
+    ...(["PENDING", "VERIFIED", "REJECTED"] as const).map((value) => ({
+      value,
+      href: value === "PENDING" ? base : `${base}/${value === "VERIFIED" ? "approved" : "rejected"}`,
+      label: APPLICATION_STATUS_LABELS[value],
+      dot: STATUS_DOT_CLASS[value],
+    })),
+    { value: "INVITES", href: `${base}/invites`, label: "Invitations" },
   ]
-  const active: ApplicationStatus = pathname.startsWith(`${base}/approved`) ? "VERIFIED" : pathname.startsWith(`${base}/rejected`) ? "REJECTED" : "PENDING"
+  const active: LawyersTab = pathname.startsWith(`${base}/approved`)
+    ? "VERIFIED"
+    : pathname.startsWith(`${base}/rejected`)
+      ? "REJECTED"
+      : pathname.startsWith(`${base}/invites`)
+        ? "INVITES"
+        : "PENDING"
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,8 +62,8 @@ export default function LawyersSiteLayout({ children }: { children: React.ReactN
         <TabsList>
           {tabs.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value} nativeButton={false} render={<Link href={tab.href} />} className="gap-2 px-3">
-              <span className={`size-1.5 rounded-full ${STATUS_DOT_CLASS[tab.value]}`} aria-hidden />
-              {APPLICATION_STATUS_LABELS[tab.value]}
+              {tab.dot ? <span className={`size-1.5 rounded-full ${tab.dot}`} aria-hidden /> : <MailPlus className="size-3.5" aria-hidden />}
+              {tab.label}
             </TabsTrigger>
           ))}
         </TabsList>

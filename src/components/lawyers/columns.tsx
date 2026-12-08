@@ -56,6 +56,24 @@ function FirmLine({ firm }: { firm: AdminFirm }) {
   )
 }
 
+/** On a lawyer an admin invited: their first application was approved on submission, on that admin's
+ * word, so the queue names who vouched for them. */
+export function InvitedByBadge({ invitedBy }: { invitedBy: NonNullable<AdminLawyerVerificationRow["invitedBy"]> }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<button type="button" className="mt-1 w-fit cursor-help" />}>
+        <Badge variant="outline" className="border-sky-500/40 text-sky-700 dark:text-sky-400">
+          Invited by {invitedBy.name ?? "a former admin"}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs whitespace-normal">
+        Invited on {formatDate(invitedBy.invitedAt)}. Their first application was approved automatically when they submitted it; later
+        changes come back here for review.
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 const lawyerColumn: ColumnDef<AdminLawyerVerificationRow> = {
   accessorKey: "name",
   header: "Lawyer",
@@ -70,6 +88,7 @@ const lawyerColumn: ColumnDef<AdminLawyerVerificationRow> = {
           <span className="font-medium">{lawyer.name}</span>
           <span className="text-muted-foreground text-xs">{lawyer.email}</span>
           {lawyer.firm ? <FirmLine firm={lawyer.firm} /> : <span className="text-muted-foreground text-xs">Solo practitioner</span>}
+          {lawyer.invitedBy && <InvitedByBadge invitedBy={lawyer.invitedBy} />}
         </div>
       </div>
     )
