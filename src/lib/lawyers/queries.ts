@@ -163,6 +163,10 @@ export interface AdminLawyerVerificationRow {
   registerCheck: RegisterCheck | null
   // When the profile last joined the queue. Null only for UNSUBMITTED profiles.
   submittedAt: string | null
+  /** The admin who invited this lawyer (lib/lawyers/invites.ts): their first application was approved
+   * on submission, on that admin's word. Null for a lawyer who signed up on their own. name is null
+   * once that admin's account is gone. */
+  invitedBy: { name: string | null; invitedAt: string } | null
 }
 
 export interface AdminLawyerVerificationsPage {
