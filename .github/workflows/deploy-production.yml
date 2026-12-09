@@ -1,17 +1,28 @@
-name: Deploy Production (dev host)
+name: Deploy Production
 
-# ilovelawyer-admin production on the shared host.
+# ilovelawyer-admin production, on the ilovelawyer production box.
 #
-# This one was already SSM-based, so the change is small and deliberate:
-#   - INSTANCE_ID moves from i-09ee0651b89dbdca5 to the shared host.
-#   - Container `ilovelawyer-admin` on 4035, matching Cloudflare: production is
-#     the plain name, dev is ilovelawyer-admin-dev on 4032.
-#   - Joins the forhu-dev network, as every other container there does.
-#   - The role becomes forhu-deploy, which is the only one permitted to send SSM
-#     commands to this instance.
-#   - The smoke test hits the container on the host rather than
-#     admin.ilovelawyer.com. Until DNS is cut over that hostname still answers
-#     from the OLD box, so the old test would pass while this deploy was broken.
+# History, because the previous two moves each left something behind:
+#   - It began on i-09ee0651b89dbdca5 (`ilovelawyer-v2`), now stopped.
+#   - It then went to the shared dev host, i-0f95a93145ea25e7a, joining the
+#     forhu-dev network. The container and the DNS record moved; the Caddy vhost
+#     did not. admin.ilovelawyer.com has answered nothing at all since — no
+#     listener terminates TLS for that name on any running box.
+#   - It now joins api, app and client on i-0a9a91eafe89b59bb, which is where
+#     "production" means production for every other ilovelawyer service.
+#
+# Port 4035 is unchanged and free on the production box. Container name stays the
+# plain `ilovelawyer-admin`; dev is `ilovelawyer-admin-dev` on 4032, on the dev host.
+#
+# Completing this move needs two things outside this file, in this order:
+#   1. a Caddy vhost on the production box: admin.ilovelawyer.com -> 127.0.0.1:4035
+#   2. DNS for admin.ilovelawyer.com -> 54.254.111.215, grey-clouded until Caddy
+#      has finished HTTP-01, or issuance never completes behind Cloudflare's proxy
+# Until both are done this deploys a container nothing routes to, which is exactly
+# the state it is in today.
+#
+# The smoke test hits the container on the host, not admin.ilovelawyer.com, so it
+# reports on this deploy rather than on whatever DNS currently resolves to.
 #
 # Unchanged: lint, typecheck, the image_tag input for redeploying an existing
 # build, and .env.production written before `docker build` because NEXT_PUBLIC_*
@@ -22,9 +33,19 @@ name: Deploy Production (dev host)
 # The container holds no secrets, only NEXT_PUBLIC_API_URL and PORT, so nothing
 # travels through Parameter Store.
 #
-# Dispatch only while the old workflow still deploys on push to main.
-
 on:
+  # Production tracks `production`, as dev tracks `main`. Promotion is a merge from
+  # main into production, so production is always a subset of main.
+  #
+  # A hotfix committed straight to `production` is silently reverted by the next
+  # promotion unless it is merged back into main. Merge it back the same day.
+  #
+  # This trigger is a convention, not a control: `forhu-deploy` carries no `ref`
+  # condition in its trust policy, so any branch could still assume it from a
+  # dispatch. What actually holds the line is the deployment-branch rule on the
+  # `production` environment, which permits only this branch.
+  push:
+    branches: [production]
   workflow_dispatch:
     inputs:
       ref:
@@ -36,16 +57,22 @@ on:
         default: ""
 
 concurrency:
-  group: ilovelawyer-prod-admin-dev-host
+  # Was ilovelawyer-prod-admin-dev-host. Shares one group with the other
+  # ilovelawyer production workflows on purpose: they deploy to the same box, and
+  # their `docker image prune` would pull the rug from a build running beside it.
+  group: ilovelawyer-prod
   cancel-in-progress: false
 
 env:
   AWS_REGION: ap-southeast-1
   ACCOUNT_ID: "617163942417"
-  INSTANCE_ID: i-0f95a93145ea25e7a
+  # The production box, not the shared dev host. Moving this is the point of the
+  # change; the prune below is scoped to one tenant here, where on the dev host it
+  # reached across every project sharing that daemon.
+  INSTANCE_ID: i-0a9a91eafe89b59bb
   ECR_REPOSITORY: ilovelawyer-admin
   CONTAINER: ilovelawyer-admin
-  NETWORK: forhu-dev
+  NETWORK: ilovelawyer-prod
   HOST_PORT: "4035"
   APP_PORT: "3000"
   NODE_ENV: production
