@@ -7,6 +7,7 @@ import { RegisterCheckBadge } from "@/components/lawyers/register-check-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { mcleDisplay } from "@/lib/lawyers/mcle"
 import {
   KR_COHORT_SUFFIX,
   KR_FIRM_TYPE_NAMES,
@@ -163,11 +164,13 @@ const phColumns: ColumnDef<AdminLawyerVerificationRow>[] = [
     header: "MCLE",
     cell: ({ row }) => {
       const r = row.original.profile.registration
-      if (r.country !== "PH" || (!r.mcleNumber && !r.mclePeriod)) return none
+      if (r.country !== "PH") return none
+      const { text, needsCheck } = mcleDisplay(r)
+      if (!text) return none
       return (
         <div className="flex flex-col">
-          {r.mcleNumber && <span className="font-mono text-xs">{r.mcleNumber}</span>}
-          {r.mclePeriod && <span className="text-muted-foreground text-xs">Period {r.mclePeriod}</span>}
+          <span className="font-mono text-xs">{text}</span>
+          {needsCheck && <span className="text-xs text-amber-600 dark:text-amber-400">Check format</span>}
         </div>
       )
     },
