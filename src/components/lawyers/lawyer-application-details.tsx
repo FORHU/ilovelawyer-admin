@@ -5,6 +5,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
+import { mcleDisplay } from "@/lib/lawyers/mcle"
 import {
   KR_COHORT_SUFFIX,
   KR_FIRM_TYPE_NAMES,
@@ -108,15 +109,24 @@ function RegistrationFields({ lawyer }: { lawyer: AdminLawyerVerificationRow }) 
           </Field>
         </>
       )
-    case "PH":
+    case "PH": {
+      const mcle = mcleDisplay(r)
       return (
         <>
           <Field label="Roll of Attorneys number">{r.rollNumber ? <Copyable value={r.rollNumber} /> : null}</Field>
           <Field label="IBP chapter">{r.ibpChapter}</Field>
           <Field label="IBP membership number">{r.ibpMembershipNumber ? <Copyable value={r.ibpMembershipNumber} /> : null}</Field>
-          <Field label="MCLE">{[r.mcleNumber, r.mclePeriod && `period ${r.mclePeriod}`].filter(Boolean).join(" · ") || null}</Field>
+          <Field label="MCLE">
+            {mcle.text ? (
+              <span className="flex flex-wrap items-center gap-2">
+                {mcle.text}
+                {mcle.needsCheck && <span className="text-xs text-amber-600 dark:text-amber-400">Check format</span>}
+              </span>
+            ) : null}
+          </Field>
         </>
       )
+    }
     case "KR":
       return (
         <>

@@ -103,6 +103,8 @@ export interface PhRegistration {
   ibpMembershipNumber: string | null
   mcleNumber: string | null
   mclePeriod: string | null
+  /** Period and number joined by the API, e.g. "VII-0012345". */
+  mcleComplianceNo: string | null
 }
 
 export interface KrRegistration {
