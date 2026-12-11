@@ -11,6 +11,8 @@ import type { LawyerSite, LawyerVerificationStatus } from "@/lib/lawyers/queries
 export const LAWYER_INVITE_TRIAL_DAYS = 30
 /** The longest trial an invite can carry (LAWYER_INVITE_MAX_TRIAL_DAYS). */
 export const LAWYER_INVITE_MAX_TRIAL_DAYS = 365
+/** The longest message to the lawyer (LAWYER_INVITE_MESSAGE_MAX). */
+export const LAWYER_INVITE_MESSAGE_MAX = 1000
 /** How long a link works, from when it was last sent (LAWYER_INVITE_EXPIRY_DAYS). */
 export const LAWYER_INVITE_EXPIRY_DAYS = 14
 
@@ -30,6 +32,8 @@ export interface AdminLawyerInvite {
   revokedAt: string | null
   /** For other admins; the lawyer never sees it. */
   note: string | null
+  /** To the lawyer: quoted in the invitation email, and in every resend. */
+  message: string | null
   /** Null once that admin's account is gone. */
   invitedBy: { id: string; name: string } | null
   /** Once the lawyer has signed up and verified the email; null before, and if the account was deleted. */
@@ -108,7 +112,7 @@ export interface BulkLawyerInviteResponse {
 export function useBulkCreateLawyerInvitesMutation() {
   const invalidate = useInvalidateInvites()
   return useMutation({
-    mutationFn: (body: { emails: string[]; trialDays: number; note?: string }) =>
+    mutationFn: (body: { emails: string[]; trialDays: number; note?: string; message?: string }) =>
       apiFetch<BulkLawyerInviteResponse>("/api/admin/lawyer-invites/bulk", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: invalidate,
   })

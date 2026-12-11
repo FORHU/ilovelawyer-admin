@@ -97,6 +97,22 @@ function Progress({ invite }: { invite: AdminLawyerInvite }) {
   )
 }
 
+/** One line of an invite's message or note under its email, cut short; the whole text on hover. */
+function InviteText({ label, title, text }: { label: string; title: string; text: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<button type="button" className="text-muted-foreground w-fit max-w-60 cursor-help truncate text-left text-xs" />}>
+        <span className="text-foreground/70 font-medium">{label}:</span>{" "}
+        <span className="underline decoration-dotted underline-offset-2">{text}</span>
+      </TooltipTrigger>
+      <TooltipContent className="flex max-w-xs flex-col gap-1 whitespace-pre-line">
+        <span className="font-medium">{title}</span>
+        <span className="wrap-anywhere">{text}</span>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 function columnsFor(onResend: (invite: AdminLawyerInvite) => void, onRevoke: (invite: AdminLawyerInvite) => void): ColumnDef<AdminLawyerInvite>[] {
   return [
     {
@@ -107,14 +123,8 @@ function columnsFor(onResend: (invite: AdminLawyerInvite) => void, onRevoke: (in
         return (
           <div className="flex min-w-50 flex-col">
             <span className="font-medium">{invite.email}</span>
-            {invite.note && (
-              <Tooltip>
-                <TooltipTrigger render={<button type="button" className="text-muted-foreground w-fit max-w-60 cursor-help truncate text-left text-xs underline decoration-dotted underline-offset-2" />}>
-                  {invite.note}
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs whitespace-normal">{invite.note}</TooltipContent>
-              </Tooltip>
-            )}
+            {invite.message && <InviteText label="Message" title="Message to the lawyer · in the email" text={invite.message} />}
+            {invite.note && <InviteText label="Note" title="Note for other admins · never sent" text={invite.note} />}
           </div>
         )
       },

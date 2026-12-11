@@ -13,6 +13,7 @@ import {
   LAWYER_INVITE_BULK_MAX,
   LAWYER_INVITE_EXPIRY_DAYS,
   LAWYER_INVITE_MAX_TRIAL_DAYS,
+  LAWYER_INVITE_MESSAGE_MAX,
   LAWYER_INVITE_TRIAL_DAYS,
   useBulkCreateLawyerInvitesMutation,
 } from "@/lib/lawyers/invites"
@@ -112,6 +113,7 @@ export function InviteLawyerDialog({ site, onClose }: { site: LawyerSite; onClos
   const [text, setText] = useState("")
   const [trialDays, setTrialDays] = useState(String(LAWYER_INVITE_TRIAL_DAYS))
   const [note, setNote] = useState("")
+  const [message, setMessage] = useState("")
   const [notInvited, setNotInvited] = useState<NotInvited[]>([])
   const create = useBulkCreateLawyerInvitesMutation()
 
@@ -124,7 +126,7 @@ export function InviteLawyerDialog({ site, onClose }: { site: LawyerSite; onClos
   const send = () => {
     if (!canSend || days === null) return
     create.mutate(
-      { emails, trialDays: days, note: note.trim() || undefined },
+      { emails, trialDays: days, note: note.trim() || undefined, message: message.trim() || undefined },
       {
         onSuccess: ({ results, invited }) => {
           const sent = results.flatMap((r) => (r.status === "invited" ? [r.invite] : []))
@@ -208,6 +210,24 @@ export function InviteLawyerDialog({ site, onClose }: { site: LawyerSite; onClos
               </ul>
             </div>
           )}
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="invite-message" className="font-normal select-text">
+              Message to the lawyer (optional)
+            </Label>
+            <Textarea
+              id="invite-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              maxLength={LAWYER_INVITE_MESSAGE_MAX}
+              placeholder="e.g. Great meeting you at the conference. We'd love to have you on ilovelawyer."
+              disabled={create.isPending}
+              className="max-h-40 min-w-0 wrap-anywhere"
+              aria-describedby="invite-message-hint"
+            />
+            <p id="invite-message-hint" className="text-muted-foreground text-xs">
+              Included in the invitation email, as written, and again if you resend it.
+            </p>
+          </div>
           <TrialDaysField id="invite-trial-days" value={trialDays} onChange={setTrialDays} disabled={create.isPending} />
           <div className="flex flex-col gap-2">
             <Label htmlFor="invite-note" className="font-normal select-text">
@@ -220,12 +240,17 @@ export function InviteLawyerDialog({ site, onClose }: { site: LawyerSite; onClos
               maxLength={NOTE_MAX}
               placeholder="e.g. Met at the Law Society conference"
               disabled={create.isPending}
+              className="max-h-40 min-w-0 wrap-anywhere"
+              aria-describedby="invite-note-hint"
             />
+            <p id="invite-note-hint" className="text-muted-foreground text-xs">
+              Only admins see this. It&apos;s never sent to the lawyer.
+            </p>
           </div>
           <div className="bg-muted/50 text-muted-foreground rounded-xl px-3 py-2 text-xs">
             <span className="text-foreground font-medium">Solo · application approved automatically.</span> They still fill in the
             whole application; it&apos;s approved as soon as they submit it, and you&apos;re named as the admin who vouched for them.
-            The trial and note apply to every address.
+            The trial, message and note apply to every address.
           </div>
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" disabled={create.isPending} />}>
