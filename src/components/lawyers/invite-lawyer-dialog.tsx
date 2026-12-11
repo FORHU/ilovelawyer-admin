@@ -182,15 +182,23 @@ export function InviteLawyerDialog({ site, onClose }: { site: LawyerSite; onClos
               aria-invalid={emailProblem || undefined}
               aria-describedby="invite-emails-hint"
             />
-            <p id="invite-emails-hint" className={cn("text-xs wrap-anywhere", emailProblem ? "text-destructive" : "text-muted-foreground")}>
-              {tooMany
-                ? `${emails.length} addresses: the most at once is ${LAWYER_INVITE_BULK_MAX}.`
-                : invalid.length > 0
-                  ? `Not an email: ${invalid.join(", ")}`
-                  : emails.length > 0
-                    ? `${emails.length} ${emails.length === 1 ? "address" : "addresses"}`
+            <div className="flex items-start justify-between gap-3 text-xs">
+              <p id="invite-emails-hint" className={cn("min-w-0 wrap-anywhere", emailProblem ? "text-destructive" : "text-muted-foreground")}>
+                {tooMany
+                  ? `${emails.length} addresses: the most at once is ${LAWYER_INVITE_BULK_MAX}. Remove ${emails.length - LAWYER_INVITE_BULK_MAX} to send.`
+                  : invalid.length > 0
+                    ? `Not an email: ${invalid.join(", ")}`
                     : `One or more, one per line or separated by commas. Up to ${LAWYER_INVITE_BULK_MAX} at once.`}
-            </p>
+              </p>
+              {emails.length > 0 && (
+                <span
+                  aria-label={`${emails.length} of at most ${LAWYER_INVITE_BULK_MAX} addresses`}
+                  className={cn("shrink-0 tabular-nums", tooMany ? "text-destructive font-medium" : "text-muted-foreground")}
+                >
+                  {emails.length} / {LAWYER_INVITE_BULK_MAX}
+                </span>
+              )}
+            </div>
           </div>
           {notInvited.length > 0 && (
             <div role="alert" className="border-destructive/30 bg-destructive/5 flex flex-col gap-1.5 rounded-xl border px-3 py-2 text-xs">

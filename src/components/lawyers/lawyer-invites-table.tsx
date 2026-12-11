@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   LAWYER_INVITE_EXPIRY_DAYS,
+  LAWYER_INVITE_REMINDER_HOURS,
   LAWYER_INVITE_STATUSES,
   type AdminLawyerInvite,
   type LawyerInviteStatus,
@@ -57,6 +58,11 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" })
 }
 
+/** A date with its time, for a deadline that's close: "11 Dec 2026, 15:00". */
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+}
+
 /** Days from now to a date, rounded up: "ends in 3 days". */
 function daysUntil(iso: string): number {
   return Math.ceil((new Date(iso).getTime() - Date.now()) / (24 * 60 * 60 * 1000))
@@ -72,8 +78,26 @@ function Progress({ invite }: { invite: AdminLawyerInvite }) {
   const lawyer = invite.lawyer
   if (!lawyer) {
     if (invite.status === "ACCEPTED") return <span className="text-muted-foreground text-xs">Account deleted</span>
-    if (invite.status === "PENDING") return <span className="text-muted-foreground text-xs">Not signed up · link expires {formatDate(invite.expiresAt)}</span>
-    if (invite.status === "EXPIRED") return <span className="text-muted-foreground text-xs">Not signed up · link expired {formatDate(invite.expiresAt)}</span>
+    if (invite.status === "PENDING") {
+      return (
+        <div className="flex min-w-50 flex-col gap-0.5 text-xs">
+          {invite.expiringSoon ? (
+            <span className="text-amber-600 dark:text-amber-400">Not signed up · link expires {formatDateTime(invite.expiresAt)}</span>
+          ) : (
+            <span className="text-muted-foreground">Not signed up · link expires {formatDate(invite.expiresAt)}</span>
+          )}
+          {invite.reminderSentAt && <span className="text-muted-foreground">Reminder sent {formatDateTime(invite.reminderSentAt)}</span>}
+        </div>
+      )
+    }
+    if (invite.status === "EXPIRED") {
+      return (
+        <div className="flex min-w-50 flex-col gap-0.5 text-xs">
+          <span className="text-muted-foreground">Not signed up · link expired {formatDate(invite.expiresAt)}</span>
+          {invite.reminderSentAt && <span className="text-muted-foreground">Reminder sent {formatDateTime(invite.reminderSentAt)}</span>}
+        </div>
+      )
+    }
     return <span className="text-muted-foreground text-xs">Revoked {invite.revokedAt ? formatDate(invite.revokedAt) : ""}</span>
   }
   const trialLeft = lawyer.trialEndsAt ? daysUntil(lawyer.trialEndsAt) : null
@@ -144,9 +168,19 @@ function columnsFor(onResend: (invite: AdminLawyerInvite) => void, onRevoke: (in
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => (
-        <Badge variant="outline" className={STATUS_BADGE_CLASS[row.original.status]}>
-          {INVITE_STATUS_LABELS[row.original.status]}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge variant="outline" className={STATUS_BADGE_CLASS[row.original.status]}>
+            {INVITE_STATUS_LABELS[row.original.status]}
+          </Badge>
+          {row.original.expiringSoon && (
+            <Tooltip>
+              <TooltipTrigger render={<Badge variant="destructive" className="cursor-help" />}>Expires soon</TooltipTrigger>
+              <TooltipContent className="max-w-xs whitespace-normal">
+                The link stops working within {LAWYER_INVITE_REMINDER_HOURS} hours. The lawyer is emailed a reminder; resend if they still haven&apos;t signed up.
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
       ),
     },
     {
