@@ -11,6 +11,8 @@ import type { LawyerSite, LawyerVerificationStatus } from "@/lib/lawyers/queries
 export const LAWYER_INVITE_TRIAL_DAYS = 30
 /** The longest trial an invite can carry (LAWYER_INVITE_MAX_TRIAL_DAYS). */
 export const LAWYER_INVITE_MAX_TRIAL_DAYS = 365
+/** How long before the link expires the lawyer is reminded, and the list says "Expires soon" (LAWYER_INVITE_REMINDER_HOURS). */
+export const LAWYER_INVITE_REMINDER_HOURS = 24
 /** How long a link works, from when it was last sent (LAWYER_INVITE_EXPIRY_DAYS). */
 export const LAWYER_INVITE_EXPIRY_DAYS = 14
 
@@ -28,6 +30,11 @@ export interface AdminLawyerInvite {
   lastSentAt: string
   createdAt: string
   revokedAt: string | null
+  /** When the lawyer was emailed that the link expires soon (with a new link, same expiry). Null until
+   * then, and again after a resend, whose new expiry gets its own reminder. */
+  reminderSentAt: string | null
+  /** Pending, and within LAWYER_INVITE_REMINDER_HOURS of expiring: resend if they still haven't signed up. */
+  expiringSoon: boolean
   /** For other admins; the lawyer never sees it. */
   note: string | null
   /** Null once that admin's account is gone. */
@@ -86,8 +93,9 @@ function useInvalidateInvites() {
   }
 }
 
-/** The most addresses one bulk invite takes (LAWYER_INVITE_BULK_MAX). */
-export const LAWYER_INVITE_BULK_MAX = 100
+/** The most addresses one bulk invite takes (LAWYER_INVITE_BULK_MAX): kept small so a wrong paste
+ * can't email many people at once. The API refuses more with 400. */
+export const LAWYER_INVITE_BULK_MAX = 10
 
 /** One address of a bulk invite, in the order sent: invited (and whether its email went out), or why not. */
 export type BulkLawyerInviteResult =
