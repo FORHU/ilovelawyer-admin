@@ -263,7 +263,7 @@ function RevokeDialog({ invite, onClose }: { invite: AdminLawyerInvite; onClose:
   )
 }
 
-/** One site's lawyer invitations: invite a lawyer, see how far each invitee has got, and resend or
+/** One site's lawyer invitations: invite one or more lawyers, see how far each invitee has got, and resend or
  * revoke a link that hasn't been used. The site comes from the URL. */
 export function LawyerInvitesPage({ site }: { site: LawyerSite }) {
   const [page, setPage] = React.useState(1)
@@ -325,7 +325,7 @@ export function LawyerInvitesPage({ site }: { site: LawyerSite }) {
           </Select>
           <Button onClick={() => setInviting(true)}>
             <Plus className="size-4" />
-            Invite a lawyer
+            Invite lawyers
           </Button>
         </div>
       </div>
