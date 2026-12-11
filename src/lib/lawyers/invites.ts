@@ -86,12 +86,30 @@ function useInvalidateInvites() {
   }
 }
 
-/** POST /api/admin/lawyer-invites. The site comes from the dashboard's tenant (apiFetch's namespace). */
-export function useCreateLawyerInviteMutation() {
+/** The most addresses one bulk invite takes (LAWYER_INVITE_BULK_MAX). */
+export const LAWYER_INVITE_BULK_MAX = 100
+
+/** One address of a bulk invite, in the order sent: invited (and whether its email went out), or why not. */
+export type BulkLawyerInviteResult =
+  | { email: string; status: "invited"; invite: SentLawyerInvite }
+  | { email: string; status: "failed"; code: string; message: string }
+
+export interface BulkLawyerInviteResponse {
+  results: BulkLawyerInviteResult[]
+  invited: number
+  failed: number
+}
+
+/**
+ * POST /api/admin/lawyer-invites/bulk: one or more addresses, one trial length and note for all. The
+ * site comes from the dashboard's tenant (apiFetch's namespace). A refused address doesn't stop the
+ * rest; the response says per address what happened.
+ */
+export function useBulkCreateLawyerInvitesMutation() {
   const invalidate = useInvalidateInvites()
   return useMutation({
-    mutationFn: (body: { email: string; trialDays: number; note?: string }) =>
-      apiFetch<SentLawyerInvite>("/api/admin/lawyer-invites", { method: "POST", body: JSON.stringify(body) }),
+    mutationFn: (body: { emails: string[]; trialDays: number; note?: string }) =>
+      apiFetch<BulkLawyerInviteResponse>("/api/admin/lawyer-invites/bulk", { method: "POST", body: JSON.stringify(body) }),
     onSuccess: invalidate,
   })
 }
