@@ -7,7 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 import { PhModelApproval, type PhNotice } from "./ph-model-approval"
 
-const models = ["gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-terra", "deepseek-chat", "deepseek-reasoner"]
+const models = [
+  "gpt-5.6-luna", "gpt-6-luna", "gpt-5.6-terra", "gpt-6.1-terra", "gpt-6-astra",
+  "gpt-5.6-sol", "gpt-6-sol", "gpt-6.1-sol", "deepseek-chat", "deepseek-reasoner",
+]
 const audiences = ["clients", "lawyers"] as const
 type Audience = (typeof audiences)[number]
 type Policy = { tenant: TenantCode } & Record<Audience, string[]> & { deepSeekNotices?: PhNotice[] }
