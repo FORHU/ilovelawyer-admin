@@ -47,11 +47,7 @@ export default function ClientBillingPage() {
           <div className="grid gap-4 md:grid-cols-3">
             <NetCard title="Paid, net of refunds" totals={data.totals} />
             <StatCard title="Payments" value={String(data.counts.SUCCEEDED + data.counts.PENDING + data.counts.FAILED)} note={countsNote(data.counts)} />
-            <StatCard
-              title="Cases"
-              value={String(data.cases.length)}
-              note={`${data.cases.reduce((n, c) => n + c.credits, 0)} chat credits left across them`}
-            />
+            <StatCard title="Cases" value={String(data.cases.length)} note="Free, as is their AI chat" />
           </div>
 
           {data.cases.length > 0 && (
@@ -65,7 +61,6 @@ export default function ClientBillingPage() {
                     <TableRow>
                       <TableHead>Case</TableHead>
                       <TableHead>Created</TableHead>
-                      <TableHead className="text-right">Credits left</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -73,7 +68,6 @@ export default function ClientBillingPage() {
                       <TableRow key={c.id}>
                         <TableCell>{c.title}</TableCell>
                         <TableCell className="whitespace-nowrap">{formatDateTime(c.createdAt)}</TableCell>
-                        <TableCell className="text-right tabular-nums">{c.credits}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

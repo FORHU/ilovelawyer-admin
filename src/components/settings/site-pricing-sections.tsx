@@ -1,16 +1,12 @@
 "use client"
 
 import { AccountTopUpPricingCard } from "@/components/settings/account-topup-pricing-card"
-import { ClientCasePricingCard } from "@/components/settings/client-case-pricing-card"
-import { ClientPromosCard } from "@/components/settings/client-promos-card"
-import { ClientTopUpPacksCard } from "@/components/settings/client-topup-packs-card"
 import { LawyerTrialForm } from "@/components/settings/lawyer-trial-form"
 import { LawyerPricingCard } from "@/components/settings/lawyer-pricing-card"
 import { PaymentPlansCard } from "@/components/settings/payment-plans-card"
 import { SiteCurrencyCard } from "@/components/settings/site-currency-card"
 import { PayoutSettingsCard } from "@/components/settings/payout-settings-card"
 import type { LawyerSite } from "@/lib/lawyers/queries"
-import { useClientPricingQuery } from "@/lib/settings/client-pricing"
 import { lawyerCurrency, useLawyerPricingQuery } from "@/lib/settings/lawyer-pricing"
 import { usePayoutSettingsQuery } from "@/lib/settings/payout-settings"
 import { useAdminSettingsQuery } from "@/lib/settings/queries"
@@ -89,32 +85,6 @@ function LawyerPlansSections({ site }: { site: LawyerSite }) {
   )
 }
 
-/** What clients pay in the client app on this site: a new case's credits, top-up packs, promos. */
-function ClientPricingSection({ site }: { site: LawyerSite }) {
-  const { data, isLoading, error } = useClientPricingQuery()
-  const tenant = data?.tenants.find((t) => t.code === site)
-  const pricing = tenant && data ? { ...tenant, currencies: data.currencies } : null
-  return (
-    <Section title="Client app pricing" description="What clients on this site pay in the client app. Changes reach checkout within about a minute.">
-      <QueryState isLoading={isLoading} error={error} what="client pricing" />
-      {data && !tenant && <NotSetUp site={site} />}
-      {tenant && pricing && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {site !== "KR" && (tenant.case ? (
-            <ClientCasePricingCard key={`${tenant.code}-${tenant.case.updatedAt}`} pricing={pricing} row={tenant.case} />
-          ) : (
-            <NotSetUp site={site} />
-          ))}
-          {site === "KR" ? <p>Korean clients receive 50 free intake messages per case. Paid client packs and promotions are disabled.</p> : <>
-          <ClientTopUpPacksCard key={`${tenant.code}-${tenant.packs.map((p) => `${p.id}:${p.updatedAt}:${p.isDefault}`).join(",")}`} pricing={pricing} />
-          <ClientPromosCard key={`${tenant.code}-${tenant.promos.map((p) => `${p.id}:${p.updatedAt}:${p.redemptions}`).join(",")}`} pricing={pricing} />
-          </>}
-        </div>
-      )}
-    </Section>
-  )
-}
-
 /** How clients pay lawyers' quotes on this site (PayoutSettingsSvc): the platform fee deducted from
  * the quote, the hold on what the lawyer receives, and the minimum withdrawal. */
 function PayoutSettingsSection({ site }: { site: LawyerSite }) {
@@ -168,7 +138,6 @@ export function SitePricingSections({ site }: { site: LawyerSite }) {
   return (
     <div className="flex flex-col gap-8">
       <LawyerPlansSections site={site} />
-      <ClientPricingSection site={site} />
       {!paysLawyerDirectly ? (
         <>
           <PayoutSettingsSection site={site} />

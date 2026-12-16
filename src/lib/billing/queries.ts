@@ -103,7 +103,7 @@ export interface ClientBilling {
   user: { id: string; email: string; name: string | null; role: string; createdAt: string }
   totals: BillingTotals[]
   counts: StatusCounts
-  cases: { id: string; title: string; credits: number; createdAt: string }[]
+  cases: { id: string; title: string; createdAt: string }[]
   payments: PaymentPage
 }
 
