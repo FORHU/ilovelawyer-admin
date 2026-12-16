@@ -92,7 +92,7 @@ export default function BillingPage() {
     <div className="flex min-w-0 flex-col gap-4">
       <div>
         <p className="text-muted-foreground text-sm">
-          What clients pay in the client app: chat credit top-ups (cases are free; older case fees still show here). Lawyers&apos; per-case fees aren&apos;t here.{" "}
+          What clients paid in the client app: chat credit top-ups, no longer sold, and older case fees. Lawyers&apos; per-case fees aren&apos;t here.{" "}
           <Badge variant="outline">Dummy</Badge> payments are test money from before Stripe: no money changed hands, so pick
           Provider = Stripe to see real revenue.
         </p>

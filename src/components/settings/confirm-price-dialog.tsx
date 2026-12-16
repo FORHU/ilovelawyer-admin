@@ -13,31 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import type { ClientCurrency } from "@/lib/settings/client-pricing"
-
-/** "$9.99" / "¥500" in the currency's own format, from a smallest-unit amount. Free reads "Free". */
-export function formatPrice(amountMinor: number, currency: ClientCurrency | undefined, code: string): string {
-  if (amountMinor === 0) return "Free"
-  const exponent = currency?.exponent ?? 2
-  try {
-    return new Intl.NumberFormat("en", { style: "currency", currency: code, minimumFractionDigits: exponent, maximumFractionDigits: exponent }).format(amountMinor / 10 ** exponent)
-  } catch {
-    return `${(amountMinor / 10 ** exponent).toFixed(exponent)} ${code}`
-  }
-}
-
-/** A top-up pack as the client app's payment modal shows it. */
-export function PackPreview({ name, credits, priceLabel }: { name: string; credits: number; priceLabel: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-md border p-3 text-left">
-      <div className="flex flex-col">
-        <span className="text-foreground text-sm font-medium">{name || "Unnamed pack"}</span>
-        <span className="text-muted-foreground text-xs">{credits} chat credits, one-time</span>
-      </div>
-      <span className="text-foreground text-sm font-semibold tabular-nums">{priceLabel}</span>
-    </div>
-  )
-}
 
 /**
  * Asks the admin to confirm a price change before it goes live, showing what clients will see.
