@@ -56,6 +56,9 @@ export interface LlmUsageRow {
   userId: string | null
   userName: string | null
   success: boolean
+  /** False for a call recorded but not charged to the user: a video-analysis retry caused by a bad
+   * model output. Absent from an API that predates it (read as charged). */
+  chargedToUser?: boolean
 }
 
 export interface LlmUsageListPage {
