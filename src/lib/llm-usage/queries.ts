@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { apiFetch } from "@/lib/fetch"
 import { useAuthStore } from "@/lib/store/auth.store"
 
-export type LlmProvider = "OPENAI" | "TYPESAFE"
+export type LlmProvider = "OPENAI" | "TYPESAFE" | "BEDROCK"
 export type LlmUsageSource = "ESTIMATED" | "REPORTED"
 
 export interface LlmUsageFilters {
