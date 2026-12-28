@@ -5,6 +5,7 @@ import Link from "@/components/dashboard-link"
 import { TenantSettingsCard } from "@/components/settings/tenant-settings-card"
 import { AiModelPolicyCard } from "@/components/settings/ai-model-policy-card"
 import { KrAiTransferNoticeCard } from "@/components/settings/kr-ai-transfer-notice-card"
+import { VideoAnalysisCard } from "@/components/settings/video-analysis-card"
 import { Fragment } from "react"
 import { useAdminSettingsQuery } from "@/lib/settings/queries"
 
@@ -33,6 +34,7 @@ export default function SettingsPage() {
             <Fragment key={tenant.code}>
               <TenantSettingsCard tenant={tenant} />
               <AiModelPolicyCard tenant={tenant.code} />
+              <VideoAnalysisCard tenant={tenant} />
               {tenant.code === "KR" && <KrAiTransferNoticeCard />}
             </Fragment>
           ))}

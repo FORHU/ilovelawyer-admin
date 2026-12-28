@@ -73,7 +73,19 @@ export interface PaymentPlan {
   updatedBy: { name: string | null; email: string } | null
 }
 
+/** Video analysis on gpt-6.3-astra for one site (ilovelawyer-api's TenantSettingSvc.listForAdmin).
+ * A "big" video is one whose estimated analysis cost passes bigVideoCostUsd: it waits until big
+ * videos are allowed. */
+export interface TenantVideoAnalysisSettings {
+  allowBigVideos: boolean
+  bigVideoCostUsd: number
+  updatedAt: string | null
+  updatedBy: { name: string | null; email: string } | null
+}
+
 export interface TenantSettings {
+  /** Absent from an API that predates video analysis. */
+  videoAnalysis?: TenantVideoAnalysisSettings
   planTrialDays: number
   tierModelOptions?: TierModelOption[]
   code: TenantCode
@@ -119,6 +131,20 @@ export function useUpdateTenantSettingMutation() {
       apiFetch<TenantSettings>(`/api/admin/settings/tenants/${code}`, {
         method: "PATCH",
         body: JSON.stringify({ autoApproveSignups }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: settingsQueryKey }),
+  })
+}
+
+/** The "Allow big videos" button: one per site, off by default. Turning it on starts the big
+ * videos that site was holding. */
+export function useUpdateAllowBigVideosMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ code, allowBigVideos }: { code: TenantCode; allowBigVideos: boolean }) =>
+      apiFetch<TenantSettings>(`/api/admin/settings/tenants/${code}`, {
+        method: "PATCH",
+        body: JSON.stringify({ allowBigVideos }),
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: settingsQueryKey }),
   })

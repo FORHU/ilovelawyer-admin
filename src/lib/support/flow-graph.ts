@@ -79,7 +79,7 @@ export function describeTarget(target: SupportTarget | undefined, flow: SupportF
   }
 }
 
-export function newStep(type: SupportStepType, id: string, action: SupportActionKey = "SHOW_CREDITS"): SupportStep {
+export function newStep(type: SupportStepType, id: string, action: SupportActionKey = "CHECK_PAYMENT"): SupportStep {
   switch (type) {
     case "MESSAGE":
       return { id, type, text: "New message" }

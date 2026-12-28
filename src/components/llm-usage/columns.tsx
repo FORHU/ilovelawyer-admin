@@ -116,6 +116,11 @@ export const columns: ColumnDef<LlmUsageRow>[] = [
       <span className="flex items-center gap-1.5">
         <SourceBadge source={row.original.source} />
         {!row.original.success && <Badge variant="destructive">Failed</Badge>}
+        {row.original.chargedToUser === false && (
+          <Badge variant="outline" title="Recorded for its cost, but not charged to the user: a retry after a bad model output">
+            Not charged
+          </Badge>
+        )}
       </span>
     ),
   },

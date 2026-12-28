@@ -22,7 +22,6 @@ export function previewContent(content: SupportContent, audience: SupportAudienc
 /** What an action answers in the preview: the real thing needs a real account. */
 export const MOCK_ACTION_TEXT: Record<SupportActionKey, string> = {
   CHECK_PAYMENT: "Your last payment went through.",
-  SHOW_CREDITS: "You have 40 Chat Credits on this case.",
   SHOW_LAWYER_REQUESTS: "You have one request waiting for a lawyer.",
   SEND_PASSWORD_RESET: "We've sent a reset link to your email.",
   RESEND_CODE: "We've sent your code again.",

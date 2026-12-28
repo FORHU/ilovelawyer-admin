@@ -23,7 +23,7 @@ export function RefundAction({ payment }: { payment: AdminClientPayment }) {
         <>
           {who} paid {formatMoney(payment.amount)}
           {payment.refunded.amountMinor > 0 ? `, ${formatMoney(payment.refunded)} already refunded` : ""}. The money goes back through
-          Stripe. Their case and chat credits stay as they are.
+          Stripe. Their case stays as it is.
         </>
       }
       reasonPlaceholder="e.g. Client asked within 14 days"

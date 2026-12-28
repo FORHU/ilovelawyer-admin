@@ -3,7 +3,7 @@
 import Image from "next/image"
 import Link from "@/components/dashboard-link"
 import { useModulePath } from "@/components/dashboard-link"
-import { BookOpen, ChevronRight, Cpu, DoorOpen, LifeBuoy, Loader2, Repeat, LogOut, MessageSquareText, Receipt, ScrollText, Settings, Shuffle, ShieldCheck, Tags, Users } from "lucide-react"
+import { BookOpen, ChevronRight, Clapperboard, Cpu, DoorOpen, LifeBuoy, Loader2, Repeat, LogOut, MessageSquareText, Receipt, ScrollText, Settings, Shuffle, ShieldCheck, Tags, Users } from "lucide-react"
 
 import {
   AlertDialog,
@@ -54,6 +54,7 @@ const navItemsAfter: NavItem[] = [
   { title: "Lawyer subscriptions", url: "/dashboard/lawyer-subscriptions", icon: Repeat },
   { title: "Lawyer exits", url: "/dashboard/lawyer-exits", icon: DoorOpen },
   { title: "LLM Usage", url: "/dashboard/llm-usage", icon: Cpu },
+  { title: "Video analysis", url: "/dashboard/video-analysis", icon: Clapperboard },
   { title: "Model Routing", url: "/dashboard/persona-routing", icon: Shuffle },
   { title: "Settings", url: "/dashboard/settings", icon: Settings },
 ]

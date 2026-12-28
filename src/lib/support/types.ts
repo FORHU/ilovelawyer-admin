@@ -4,7 +4,6 @@
 
 export type SupportActionKey =
   | "CHECK_PAYMENT"
-  | "SHOW_CREDITS"
   | "SHOW_LAWYER_REQUESTS"
   | "SEND_PASSWORD_RESET"
   | "RESEND_CODE"
