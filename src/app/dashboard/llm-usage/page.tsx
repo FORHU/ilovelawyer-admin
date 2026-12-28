@@ -259,6 +259,7 @@ export default function LlmUsagePage() {
             <option value="">All</option>
             <option value="OPENAI">OpenAI</option>
             <option value="TYPESAFE">TypeSafe</option>
+            <option value="BEDROCK">Amazon Bedrock</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs">
