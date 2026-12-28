@@ -2,6 +2,7 @@
 
 import { type ColumnDef } from "@tanstack/react-table"
 
+import { featureLabel, providerLabel } from "@/lib/llm-usage/labels"
 import { type LlmUsageRow } from "@/lib/llm-usage/queries"
 import { Badge } from "@/components/ui/badge"
 
@@ -66,8 +67,27 @@ export const columns: ColumnDef<LlmUsageRow>[] = [
     enableSorting: false,
     cell: ({ row }) => row.original.userName ?? (row.original.userId ? <span title={row.original.userId}>Deleted account</span> : "—"),
   },
-  { accessorKey: "feature", header: "Feature", enableSorting: false },
-  { accessorKey: "provider", header: "Provider", enableSorting: false },
+  {
+    id: "feature",
+    header: "Feature",
+    enableSorting: false,
+    cell: ({ row }) => <span title={row.original.feature}>{featureLabel(row.original.feature)}</span>,
+  },
+  {
+    id: "provider",
+    header: "Provider",
+    enableSorting: false,
+    cell: ({ row }) => (
+      <span className="flex items-center gap-1.5 whitespace-nowrap" title={row.original.provider}>
+        {providerLabel(row.original.provider)}
+        {row.original.via === "batch" && (
+          <Badge variant="outline" title="Sent through OpenAI's Batch API (graphify's backfill), billed at half price">
+            Batch
+          </Badge>
+        )}
+      </span>
+    ),
+  },
   {
     id: "model",
     header: "Model",

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { CUSTOM_FEATURE, GRAPHIFY_FEATURES, featureLabel, featurePickerValue, providerLabel } from "@/lib/llm-usage/labels"
 import {
   type LlmProvider,
   type LlmUsageFilters,
@@ -257,9 +258,31 @@ export default function LlmUsagePage() {
           Provider
           <select className={selectClass} value={provider} onChange={(e) => setProvider(e.target.value as LlmProvider | "")}>
             <option value="">All</option>
-            <option value="OPENAI">OpenAI</option>
-            <option value="TYPESAFE">TypeSafe</option>
-            <option value="BEDROCK">Amazon Bedrock</option>
+            {(["OPENAI", "TYPESAFE", "BEDROCK"] as const).map((key) => (
+              <option key={key} value={key}>
+                {providerLabel(key)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs">
+          Feature
+          {/* Shares its value with the calls table's feature search: picking here fills it, and a feature typed
+              there shows as "Typed". */}
+          <select
+            className={selectClass}
+            value={featurePickerValue(feature)}
+            onChange={(e) => {
+              if (e.target.value !== CUSTOM_FEATURE) setFeature(e.target.value)
+            }}
+          >
+            <option value="">All</option>
+            {Object.entries(GRAPHIFY_FEATURES).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+            {featurePickerValue(feature) === CUSTOM_FEATURE && <option value={CUSTOM_FEATURE}>Typed: {feature.trim()}</option>}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs">
@@ -334,9 +357,9 @@ export default function LlmUsagePage() {
           <DayTable days={summary.data.byDay} />
 
           <div className="grid gap-4 xl:grid-cols-2">
-            <BreakdownTable title="By provider" keyLabel="Provider" rows={summary.data.byProvider} />
+            <BreakdownTable title="By provider" keyLabel="Provider" rows={summary.data.byProvider} labelFor={(r) => providerLabel(r.key)} />
             <BreakdownTable title="By model" keyLabel="Model" rows={summary.data.byModel} labelFor={(r) => r.key ?? MODEL_NOT_REPORTED} hintFor={(r) => (r.key === null ? MODEL_NOT_REPORTED_HINT : undefined)} />
-            <BreakdownTable title="By feature" keyLabel="Feature" rows={summary.data.byFeature} />
+            <BreakdownTable title="By feature" keyLabel="Feature" rows={summary.data.byFeature} labelFor={(r) => featureLabel(r.key)} />
             <BreakdownTable
               title="Top organizations"
               keyLabel="Organization"
